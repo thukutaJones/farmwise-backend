@@ -16,7 +16,7 @@ const options = {
         description: "Local server",
       },
       {
-        url: "https://api.silentshield.com",
+        url: "https://silent-shield.onrender.com",
         description: "Production server",
       },
     ],
