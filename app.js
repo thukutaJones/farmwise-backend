@@ -16,6 +16,7 @@ const userRoutes = require("./routes/user.routes");
 const stakeholderRoutes = require("./routes/stakeholder.routes");
 const reportRoutes = require("./routes/report.routes");
 const caseRoutes = require("./routes/case.routes");
+const dashboardStatsRoutes = require("./routes/dashboardStats.routes");
 
 // Middlewares
 app.use(cors());
@@ -45,5 +46,6 @@ app.use("/api/v1/user", userRoutes);
 app.use("/api/v1/stakeholder", stakeholderRoutes);
 app.use("/api/v1/report", reportRoutes);
 app.use("/api/v1/case", caseRoutes);
+app.use("/api/v1/dashboard-stats", dashboardStatsRoutes);
 
 module.exports = app;

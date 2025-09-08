@@ -92,9 +92,13 @@ UserSchema.methods.generateToken = function () {
   if (!process.env.JWT_SECRET) {
     throw new Error("JWT_SECRET must be defined");
   }
-  return jwt.sign({ id: this._id, role: this.role }, process.env.JWT_SECRET, {
-    expiresIn: "30d",
-  });
+  return jwt.sign(
+    { id: this._id, role: this.role, email: this?.email, name: this?.fullName },
+    process.env.JWT_SECRET,
+    {
+      expiresIn: "30d",
+    }
+  );
 };
 
 module.exports = mongoose.model("User", UserSchema);
