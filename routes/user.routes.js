@@ -98,6 +98,26 @@
  *         description: Invalid input
  *       401:
  *         description: Unauthorized
+ 
+
+ *   /api/v1/user/stakeholders/all:
+ *   get:
+ *     summary: get all stakeholder users
+ *     tags: [Users]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: List of all users
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/User'
+ *       401:
+ *         description: Unauthorized
+
 
  * components:
  *   schemas:
@@ -147,6 +167,8 @@ const {
   getAllUsers,
   addUser,
   changeStatus,
+  getStakeholders,
+  updateUser,
 } = require("../controllers/user.controller");
 const { authorize } = require("../middleware/authMiddleware");
 
@@ -164,5 +186,7 @@ router.post(
   authorize(["superAdmin", "admin", "stakeholder", "reporter", "user"]),
   changeStatus
 );
+router.get("/stakeholders/all", getStakeholders);
+router.put("/:id", authorize(["superAdmin", "admin", "user"]), updateUser);
 
 module.exports = router;

@@ -251,11 +251,11 @@ const {
   deleteCaseNote,
   requestMarkResolved,
   approveDeclineResolveRequest,
+  getUserCases,
 } = require("../controllers/case.controller");
 const { authorize } = require("../middleware/authMiddleware");
 
 const router = express.Router();
-
 
 router.post(
   "/assign/:caseId/:stakeholderId",
@@ -270,29 +270,13 @@ router.get(
   getStakeholderCases
 );
 
-router.get(
-  "/user/:userType/:id",
-  authorize(["superAdmin", "admin", "user"]),
-  getStakeholderCases
-);
+router.get("/user/:userType/:id", getUserCases);
 
-router.post(
-  "/notes/:caseId",
-  authorize(["superAdmin", "admin", "stakeholder"]),
-  addCaseNote
-);
+router.post("/notes/:caseId", addCaseNote);
 
-router.put(
-  "/notes/:caseId/:noteId",
-  authorize(["superAdmin", "admin", "stakeholder"]),
-  editCaseNote
-);
+router.put("/notes/:caseId/:noteId", editCaseNote);
 
-router.delete(
-  "/notes/:noteId",
-  authorize(["superAdmin", "admin", "stakeholder"]),
-  deleteCaseNote
-);
+router.delete("/notes/:noteId", deleteCaseNote);
 
 router.post(
   "/resolve-request/:caseId",
@@ -302,7 +286,7 @@ router.post(
 
 router.post(
   "/resolve-request/status/:caseId/:status",
-  authorize(["superAdmin", "admin", "stakeholder"]),
+  authorize(["superAdmin", "admin"]),
   approveDeclineResolveRequest
 );
 

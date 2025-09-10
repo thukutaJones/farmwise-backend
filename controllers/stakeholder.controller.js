@@ -15,7 +15,7 @@ exports.createStakeholder = async (req, res) => {
 exports.getStakeholders = async (req, res) => {
   try {
     const stakeholders = await Stakeholder.find();
-    res.status(200).json(stakeholders);
+    res.status(200).json({ status: "success", stakeholders });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

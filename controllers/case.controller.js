@@ -1,5 +1,6 @@
 const Case = require("../models/case.model");
 const CaseNote = require("../models/caseNotes.model");
+const Report = require("../models/report.model");
 const User = require("../models/user.model");
 const {
   sendCaseAssignmentNotification,
@@ -98,6 +99,10 @@ exports.getUserCases = async (req, res) => {
       .populate("report")
       .populate({
         path: "assignedTo",
+      })
+      .populate({
+        path: "caseNotes",
+        populate: { path: "addedBy" },
       });
 
     res.status(200).json({ status: "success", cases });
@@ -109,8 +114,7 @@ exports.getUserCases = async (req, res) => {
 exports.addCaseNote = async (req, res) => {
   try {
     const { caseId } = req.params;
-    const userId = req.user.id;
-    const { text } = req.body;
+    const { text, userType, id } = req.body;
 
     if (!text || text.trim() === "") {
       return res.status(400).json({ error: "Note text cannot be empty" });
@@ -121,15 +125,15 @@ exports.addCaseNote = async (req, res) => {
       return res.status(404).json({ error: "Case not found" });
     }
 
-    // Create the note
     const newNote = await CaseNote.create({
       case: caseId,
       text: text.trim(),
-      addedBy: userId,
+      ...(userType === "anonymous" ? { anonymousId: id } : { addedBy: id }),
+      userType,
     });
 
-    // Add note reference to the case
-    existingCase?.caseNotes?.push(newNote._id);
+    existingCase.caseNotes = existingCase.caseNotes || [];
+    existingCase.caseNotes.push(newNote._id);
     await existingCase.save();
 
     res.status(201).json({
@@ -145,7 +149,7 @@ exports.addCaseNote = async (req, res) => {
 exports.editCaseNote = async (req, res) => {
   try {
     const { caseId, noteId } = req.params;
-    const userId = req.user.id;
+    const userId = req.user?.id;
     const { text } = req.body;
 
     if (!text || text.trim() === "") {
@@ -168,7 +172,12 @@ exports.editCaseNote = async (req, res) => {
         .json({ error: "Note does not belong to this case" });
     }
 
-    if (!note.addedBy.equals(userId)) {
+    // Check authorization
+    if (
+      (note.userType === "registered" && !note.addedBy.equals(userId)) ||
+      (note.userType === "anonymous" &&
+        note.anonymousId !== req.body.anonymousId)
+    ) {
       return res
         .status(403)
         .json({ error: "Not authorized to edit this note" });
@@ -176,7 +185,6 @@ exports.editCaseNote = async (req, res) => {
 
     note.text = text.trim();
     note.updatedAt = new Date();
-
     await note.save();
 
     res.status(200).json({
@@ -192,13 +200,32 @@ exports.editCaseNote = async (req, res) => {
 exports.deleteCaseNote = async (req, res) => {
   try {
     const { noteId } = req.params;
+    const userId = req.user?.id;
 
-    const deletedNote = await CaseNote.findByIdAndDelete(noteId);
-    if (!deletedNote) {
+    const note = await CaseNote.findById(noteId);
+    if (!note) {
       return res
         .status(404)
         .json({ status: "failed", message: "Note not found" });
     }
+
+    // Authorization check
+    if (
+      (note.userType === "registered" && !note.addedBy.equals(userId)) ||
+      (note.userType === "anonymous" &&
+        note.anonymousId !== req.body.anonymousId)
+    ) {
+      return res
+        .status(403)
+        .json({ error: "Not authorized to delete this note" });
+    }
+
+    await CaseNote.findByIdAndDelete(noteId);
+
+    // Remove reference from Case
+    await Case.findByIdAndUpdate(note.case, {
+      $pull: { caseNotes: note._id },
+    });
 
     res
       .status(200)
@@ -246,13 +273,14 @@ exports.requestMarkResolved = async (req, res) => {
 exports.approveDeclineResolveRequest = async (req, res) => {
   try {
     const { status, caseId } = req.params;
+    console.log(req.params);
 
-    if (status !== "approved" || status !== "declined") {
+    if (status !== "approved" && status !== "declined") {
       return res
         .status(400)
         .json({ status: "failed", message: "Inavlid status" });
     }
-    const caseDetails = await Case.findById(caseId);
+    const caseDetails = await Case.findById(caseId).populate("assignedTo");
 
     if (caseDetails?.status === "resolved") {
       return res.status(400).json({
@@ -272,9 +300,20 @@ exports.approveDeclineResolveRequest = async (req, res) => {
           .status(404)
           .json({ status: "failed", error: "Case not found" });
       }
+    } else {
+      const resolvedCase = await Case.findByIdAndUpdate(
+        caseId,
+        { status: "underReview" },
+        { $new: true }
+      );
+      if (!resolvedCase) {
+        return res
+          .status(404)
+          .json({ status: "failed", error: "Case not found" });
+      }
     }
 
-    await sendResolveRequestStatus(caseDetails?.assignedTo, status);
+    await sendResolveRequestStatus(caseDetails?.assignedTo?.email, status);
 
     res.status(200).json({
       status: "success",

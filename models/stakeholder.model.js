@@ -13,8 +13,8 @@ const StakeholderSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["active", "inactive", "daectivated"],
-      default: "actice",
+      enum: ["active", "inactive"],
+      default: "active",
     },
     description: {
       type: String,

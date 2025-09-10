@@ -1,6 +1,7 @@
 const User = require("../models/user.model");
 const Case = require("../models/case.model");
 const Report = require("../models/report.model");
+const Stakeholder = require("../models/stakeholder.model");
 
 async function countCases({ status, userId, anonymousId, stakeholderId }) {
   const matchStage = {};
@@ -15,7 +16,7 @@ async function countCases({ status, userId, anonymousId, stakeholderId }) {
   if (userId) {
     orFilters.push({
       "reportDoc.userType": "registered",
-      "reportDoc.user": mongoose.Types.ObjectId(userId),
+      "reportDoc.user": userId,
     });
   }
 
@@ -30,7 +31,7 @@ async function countCases({ status, userId, anonymousId, stakeholderId }) {
     // Stakeholder case: no need for $lookup into Report
     const count = await Case.countDocuments({
       ...matchStage,
-      assignedTo: mongoose.Types.ObjectId(stakeholderId),
+      assignedTo: stakeholderId,
     });
     return count;
   }
@@ -80,8 +81,7 @@ exports.userDashboardStats = async (req, res) => {
       status: "success",
       stats: {
         submitted,
-        underReview:
-          Number(underReview) + Number(resolveRequested),
+        underReview: Number(underReview) + Number(resolveRequested),
         resolved,
         allCases,
       },
@@ -95,8 +95,18 @@ exports.getAdminDashboardStats = async (req, res) => {
   try {
     const allCases = await Case.countDocuments({});
     const resolved = await Case.countDocuments({ status: "resolved" });
+    const underReview = await Case.countDocuments({ status: "underReview" });
+    const resolveRequested = await Case.countDocuments({
+      status: "resolveRequested",
+    });
+    const submitted = await Case.countDocuments({ status: "submitted" });
+
+    const stakeholders = await Stakeholder.countDocuments({});
+
     const users = await User.countDocuments({ role: "user" });
-    const stakeholders = await User.countDocuments({ role: "stakeholder" });
+    const stakeholderUsers = await User.countDocuments({ role: "stakeholder" });
+    const admins = await User.countDocuments({ role: "admin" });
+    const superAdmins = await User.countDocuments({ role: "superAdmin" });
 
     res.status(200).json({
       status: "success",
@@ -105,6 +115,17 @@ exports.getAdminDashboardStats = async (req, res) => {
         users,
         resolved,
         stakeholders,
+        userDistribution: {
+          admins,
+          superAdmins,
+          stakeholders: stakeholderUsers,
+          users,
+        },
+        casesDistribution: {
+          submitted,
+          underReview: Number(underReview) + Number(resolveRequested),
+          resolved,
+        },
       },
     });
   } catch (error) {
@@ -126,7 +147,7 @@ exports.getStakeholderDashboardStats = async (req, res) => {
     });
     const resolveRequested = await countCases({
       stakeholderId: id,
-      status: "resolved",
+      status: "resolveRequested",
     });
 
     res.status(200).json({

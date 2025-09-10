@@ -143,12 +143,15 @@ const express = require("express");
 const {
   createReport,
   getReports,
+  getUserReports,
 } = require("../controllers/report.controller");
 const { authorize } = require("../middleware/authMiddleware");
+const uploadEvidence = require("../middleware/uploadEvidence");
 
 const router = express.Router();
-router.post("/", authorize(["superAdmin", "user"]), createReport);
+router.post("/", uploadEvidence, createReport);
 
-router.get("/", authorize(["superAdmin", "user"]), getReports);
+router.get("/", authorize(["superAdmin", "admin"]), getReports);
+router.get("/user/:userType/:id", getUserReports);
 
 module.exports = router;

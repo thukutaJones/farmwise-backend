@@ -15,7 +15,20 @@ const CaseNoteSchema = new mongoose.Schema(
     addedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
+      required: function () {
+        return this.userType === "registered";
+      },
+    },
+    userType: {
+      type: String,
+      enum: ["registered", "anonymous"],
       required: true,
+    },
+    anonymousId: {
+      type: String,
+      required: function () {
+        return this.userType === "anonymous";
+      },
     },
   },
   { timestamps: true }
