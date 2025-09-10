@@ -1,4 +1,6 @@
 const User = require("../models/user.model");
+const { sendResetPasswordEmail } = require("../services/email.service");
+const crypto = require("crypto");
 
 // register for user roles only
 exports.signUp = async (req, res) => {
@@ -83,6 +85,66 @@ exports.signIn = async (req, res) => {
     return res
       .status(200)
       .json({ message: "User logged in successfully", token });
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+};
+
+// Request password reset
+exports.forgotPassword = async (req, res) => {
+  const { email } = req.body;
+  if (!email) {
+    return res.status(400).json({ error: "Please provide your email address" });
+  }
+  try {
+    const user = await User.findOne({ email });
+    if (!user) {
+      return res.status(404).json({ error: "No user found with that email" });
+    }
+
+    const resetToken = crypto.randomBytes(32).toString("hex");
+    user.resetPasswordToken = crypto
+      .createHash("sha256")
+      .update(resetToken)
+      .digest("hex");
+    user.resetPasswordExpire = Date.now() + 60 * 60 * 1000;
+    await user.save({ validateBeforeSave: false });
+
+    // Send email
+    const resetUrl = `${process.env.FRONTEND_URL}/forget-password/${resetToken}`;
+    await sendResetPasswordEmail(user.email, resetUrl);
+
+    return res.status(200).json({ message: "Password reset email sent" });
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+};
+
+// Reset password
+exports.resetPassword = async (req, res) => {
+  const { token } = req.params;
+  const { password } = req.body;
+
+  console.log(`Token: ${token}, password: ${password}`)
+  if (!password) {
+    return res.status(400).json({ error: "Please provide a new password" });
+  }
+  try {
+    const hashedToken = crypto.createHash("sha256").update(token).digest("hex");
+    const user = await User.findOne({
+      resetPasswordToken: hashedToken,
+      resetPasswordExpire: { $gt: Date.now() },
+    });
+    if (!user) {
+      return res.status(400).json({ error: "Invalid or expired token" });
+    }
+
+    user.password = password;
+    user.resetPasswordToken = undefined;
+    user.resetPasswordExpire = undefined;
+    await user.save();
+
+    return res.status(200).json({ message: "Password reset successful" });
   } catch (error) {
     return res.status(500).json({ error: error.message });
   }

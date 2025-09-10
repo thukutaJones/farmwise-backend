@@ -73,6 +73,12 @@ const UserSchema = new mongoose.Schema(
       enum: ["active", "terminated", "inactive"],
       default: "active",
     },
+    resetPasswordToken: {
+      type: String,
+    },
+    resetPasswordExpire: {
+      type: Date,
+    },
   },
   { timestamps: true }
 );

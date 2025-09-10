@@ -165,8 +165,12 @@
  *           example: "2024-06-01T12:00:00.000Z"
  */
 
-
-const { signIn, signUp } = require("../controllers/auth.controller");
+const {
+  signIn,
+  signUp,
+  forgotPassword,
+  resetPassword,
+} = require("../controllers/auth.controller");
 const express = require("express");
 
 const router = express.Router();
@@ -174,5 +178,8 @@ const router = express.Router();
 router.post("/sign-up", signUp);
 
 router.post("/sign-in", signIn);
+
+router.post("/forget-password", forgotPassword);
+router.post("/reset-password/:token", resetPassword);
 
 module.exports = router;
