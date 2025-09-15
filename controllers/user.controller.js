@@ -20,7 +20,7 @@ exports.getAllUsers = async (req, res) => {
     const users = await User.find().populate("stakeholder");
     res.status(200).json({ status: "success", users });
   } catch (error) {
-    console.error(error);
+    console.log(error);
     res.status(500).json({
       status: "failed",
       error: error?.message,
@@ -170,7 +170,7 @@ exports.updateUser = async (req, res) => {
       user: updatedUser,
     });
   } catch (error) {
-    console.error(error);
+    console.log(error);
     res.status(500).json({
       status: "failed",
       error: error?.message,

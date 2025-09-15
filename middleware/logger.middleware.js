@@ -35,7 +35,7 @@ const logMiddleware = (req, res, next) => {
     try {
       await Log.create(logData);
     } catch (error) {
-      console.error("Failed to save log to DB:", error?.message);
+      console.log("Failed to save log to DB:", error?.message);
     }
   });
 

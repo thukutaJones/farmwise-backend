@@ -22,7 +22,6 @@ const UserSchema = new mongoose.Schema(
     sex: {
       type: String,
       enum: ["male", "female"],
-      required: [true, "Please provide your sex"],
     },
     phoneNumber: {
       type: String,
@@ -36,37 +35,32 @@ const UserSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ["superAdmin", "admin", "stakeholder", "reporter", "user"],
+      enum: ["admin", "student", "classRep"],
       default: "user",
     },
-    stakeholder: {
+    institution: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "Stakeholder",
-      required: [
-        function () {
-          return this?.role === "stakeholder";
-        },
-        "Stakeholder required for stakeholder user",
-      ],
+      ref: "Institution",
+      required: [true, "Innstitution is required"],
     },
-    district: {
+    program: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Program",
+      required: [true, "Program is required"],
+    },
+    programLevel: {
       type: String,
-      required: [true, "Please provide your district"],
-      trim: true,
+      required: [true, "Please indicate the level of the program"],
     },
-    preferredLanguage: {
-      type: String,
-      enum: ["en", "ny"],
-      default: "en",
-    },
+    programLevelCodes: [
+      {
+        type: String,
+        required: [true, "Please indicate the code of the program"],
+      },
+    ],
     profilePhoto: {
       type: String,
       default: "",
-    },
-    preferredMode: {
-      type: String,
-      enum: ["dark", "light"],
-      default: "light",
     },
     status: {
       type: String,
@@ -94,12 +88,20 @@ UserSchema.methods.matchPassword = function (enteredPassword) {
   return bcrypt.compare(enteredPassword, this.password);
 };
 
-UserSchema.methods.generateToken = function () {
+UserSchema.methods.generateToken = function (institution) {
   if (!process.env.JWT_SECRET) {
     throw new Error("JWT_SECRET must be defined");
   }
   return jwt.sign(
-    { id: this._id, role: this.role, email: this?.email, name: this?.fullName },
+    {
+      id: this._id,
+      role: this.role,
+      email: this.email,
+      name: this.fullName,
+      institution: institution,
+      institutionId: this.institution,
+      programCode: this.programLevelCodes,
+    },
     process.env.JWT_SECRET,
     {
       expiresIn: "30d",

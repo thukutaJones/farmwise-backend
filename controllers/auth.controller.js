@@ -1,6 +1,8 @@
 const User = require("../models/user.model");
+const Institution = require("../models/institution.model");
 const { sendResetPasswordEmail } = require("../services/email.service");
 const crypto = require("crypto");
+const Program = require("../models/program.model");
 
 // register for user roles only
 exports.signUp = async (req, res) => {
@@ -9,20 +11,28 @@ exports.signUp = async (req, res) => {
     email,
     role,
     password,
-    phoneNumber,
-    sex,
-    district,
-    preferredLanguage,
+    programLevel,
+    programLevelCodes,
+    institution,
+    program,
   } = req.body;
-  if (!fullName || !email || !password || !phoneNumber || !sex || !district) {
+  if (
+    !fullName ||
+    !email ||
+    !password ||
+    !programLevel ||
+    !programLevelCodes?.length ||
+    !institution ||
+    !program
+  ) {
     return res
       .status(400)
       .json({ error: "Please fill in all required fields" });
   }
-  if (role !== "user") {
+  if (role !== "student") {
     return res.status(400).json({
       status: "failed",
-      error: "Only normal users are allowed through this route",
+      error: "Only students are allowed through this route",
     });
   }
   try {
@@ -35,21 +45,36 @@ exports.signUp = async (req, res) => {
       });
     }
 
+    const institutionExists = await Institution.findById(institution);
+    if (!institutionExists) {
+      return res
+        .status(404)
+        .json({ status: "failed", error: "Institution not found" });
+    }
+
+    const programExists = await Program.findById(program);
+    if (!programExists) {
+      return res
+        .status(404)
+        .json({ status: "failed", error: "program not found" });
+    }
+
     const user = await User.create({
       fullName,
       email,
-      password,
-      phoneNumber,
       role,
-      sex,
-      district,
-      preferredLanguage,
+      password,
+      programLevel,
+      programLevelCodes,
+      institution,
+      program,
     });
-    const token = user.generateToken();
+    const token = user.generateToken(institutionExists.name);
     return res
       .status(201)
       .json({ message: "User created successfully", token });
   } catch (error) {
+    console.log(error)
     return res.status(500).json({ status: "failed", error: error.message });
   }
 };
@@ -80,7 +105,9 @@ exports.signIn = async (req, res) => {
       return res.status(401).json({ error: "Invalid credentials" });
     }
 
-    const token = user.generateToken();
+    const institutionData = await Institution.findById(user?.institution);
+
+    const token = user.generateToken(institutionData.name);
 
     return res
       .status(200)
@@ -125,7 +152,7 @@ exports.resetPassword = async (req, res) => {
   const { token } = req.params;
   const { password } = req.body;
 
-  console.log(`Token: ${token}, password: ${password}`)
+  console.log(`Token: ${token}, password: ${password}`);
   if (!password) {
     return res.status(400).json({ error: "Please provide a new password" });
   }

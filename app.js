@@ -13,10 +13,9 @@ const app = express();
 const defaultRoutes = require("./routes/default.routes");
 const authRoutes = require("./routes/auth.routes");
 const userRoutes = require("./routes/user.routes");
-const stakeholderRoutes = require("./routes/stakeholder.routes");
-const reportRoutes = require("./routes/report.routes");
-const caseRoutes = require("./routes/case.routes");
-const dashboardStatsRoutes = require("./routes/dashboardStats.routes");
+const scheduleRoutes = require("./routes/schedule.route");
+const institutionRoutes = require("./routes/institution.routes");
+const programRoutes = require("./routes/program.route");
 
 // Middlewares
 app.use(cors());
@@ -36,6 +35,19 @@ app.use((req, res, next) => {
   res.setHeader("Surrogate-Control", "no-store");
   next();
 });
+// app.use((req, res, next) => {
+//   res.status(404).json({
+//     status: "fail",
+//     error: `Route not found`,
+//   });
+// });
+// app.use((err, req, res, next) => {
+//   console.log(err);
+//   res.status(err.statusCode || 500).json({
+//     status: "error",
+//     error: err.message || "Internal Server Error",
+//   });
+// });
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 console.log("Static uploads path:", path.join(__dirname, "uploads"));
 
@@ -53,9 +65,8 @@ app.use("/api", limiter);
 app.use("/", defaultRoutes);
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/user", userRoutes);
-app.use("/api/v1/stakeholder", stakeholderRoutes);
-app.use("/api/v1/report", reportRoutes);
-app.use("/api/v1/case", caseRoutes);
-app.use("/api/v1/dashboard-stats", dashboardStatsRoutes);
+app.use("/api/v1/schedule", scheduleRoutes);
+app.use("/api/v1/institution", institutionRoutes);
+app.use("/api/v1/program", programRoutes);
 
 module.exports = app;
