@@ -66,7 +66,10 @@ exports.getInstitutionSchedules = async (req, res) => {
 
 exports.getProgramSchedule = async (req, res) => {
   try {
-    const { programCode, day, institutionId } = req.params;
+    const { day, institutionId } = req.params;
+    const { programCode } = req.body
+
+    console.log(programCode)
 
     if (!programCode || !day || !institutionId) {
       return res.status(400).json({
@@ -79,7 +82,7 @@ exports.getProgramSchedule = async (req, res) => {
     let schedules = await Schedule.find({
       institution: institutionId,
       day,
-      programLevelCodes: { $in: [programCode] },
+      programLevelCodes: { $in: programCode },
     }).lean(); // use lean() for plain JS objects
 
     // Sort schedules by start time

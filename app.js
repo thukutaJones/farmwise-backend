@@ -35,19 +35,7 @@ app.use((req, res, next) => {
   res.setHeader("Surrogate-Control", "no-store");
   next();
 });
-// app.use((req, res, next) => {
-//   res.status(404).json({
-//     status: "fail",
-//     error: `Route not found`,
-//   });
-// });
-// app.use((err, req, res, next) => {
-//   console.log(err);
-//   res.status(err.statusCode || 500).json({
-//     status: "error",
-//     error: err.message || "Internal Server Error",
-//   });
-// });
+
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 console.log("Static uploads path:", path.join(__dirname, "uploads"));
 

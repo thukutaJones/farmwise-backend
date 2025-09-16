@@ -50,7 +50,7 @@ exports.extractSchedules = (fileBuffer, institutionId) => {
             classRoom: location || "TBD",
             time: `${startTime}-${endTime}`,
             lecturer: "",
-            day,
+            day: day?.toLowerCase(),
           });
 
           currentCourse = course;

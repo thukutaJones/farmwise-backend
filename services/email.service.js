@@ -62,6 +62,40 @@ exports.sendWelcomeEmail = async (to, name, role, password) => {
   }
 };
 
+exports.sendRoleChangeEmail = async ({
+  to,
+  name,
+  oldRole,
+  newRole,
+  changeType,
+}) => {
+  const subject =
+    changeType === "upgrade"
+      ? "Your Yamwa role has been upgraded"
+      : "Your Yamwa role has been changed";
+
+  const message =
+    changeType === "upgrade"
+      ? `Good news, ${name}! Your Yamwa account has been upgraded from <strong>${oldRole}</strong> to <strong>${newRole}</strong>.`
+      : `Hello ${name}, your Yamwa role has been changed from <strong>${oldRole}</strong> to <strong>${newRole}</strong>.`;
+
+  try {
+    await transporter.sendMail({
+      to,
+      subject,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width:600px; margin:auto;">
+          <h2 style="color:#2563eb;">Yamwa Role Update</h2>
+          <p>${message}</p>
+          <p>You can continue using Yamwa as usual with your new permissions.</p>
+          <p>— The Yamwa Team</p>
+        </div>
+      `,
+    });
+  } catch (error) {
+    console.error("Failed to send role change email:", error);
+  }
+};
 
 exports.sendResetPasswordEmail = async (to, link) => {
   try {
@@ -107,4 +141,3 @@ exports.sendResetPasswordEmail = async (to, link) => {
     console.log("Failed to send reset password email:", error);
   }
 };
-

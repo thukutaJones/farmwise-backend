@@ -1,11 +1,13 @@
 const User = require("../models/user.model");
+const Institution = require("../models/institution.model");
+const Program = require("../models/program.model");
 const { generatePassword } = require("../utils/generatePassword");
-const { sendWelcomeEmail } = require("../services/email.service");
+const { sendWelcomeEmail, sendRoleChangeEmail } = require("../services/email.service");
 
 exports.getUserData = async (req, res) => {
   try {
     const { id } = req.params;
-    const user = await User.findById(id).populate("stakeholder");
+    const user = await User.findById(id).populate("program institution");
     res.status(200).json({ status: "success", user });
   } catch (error) {
     res.status(500).json({
@@ -17,7 +19,7 @@ exports.getUserData = async (req, res) => {
 
 exports.getAllUsers = async (req, res) => {
   try {
-    const users = await User.find().populate("stakeholder");
+    const users = await User.find().populate("program institution");
     res.status(200).json({ status: "success", users });
   } catch (error) {
     console.log(error);
@@ -29,52 +31,52 @@ exports.getAllUsers = async (req, res) => {
 };
 
 exports.addUser = async (req, res) => {
+  console.log(req.body);
   try {
     const {
       fullName,
       email,
       role,
-      phoneNumber,
-      sex,
-      district,
-      preferredLanguage,
-      stakeholder,
+      programLevel,
+      programLevelCodes,
+      institution,
+      program,
     } = req.body;
-    if (!fullName || !email || !phoneNumber || !sex || !district) {
+    if (
+      !fullName ||
+      !email ||
+      !programLevel ||
+      !programLevelCodes ||
+      !institution ||
+      !program
+    ) {
       return res.status(400).json({ error: "Please fill in all fields" });
     }
-    const existingEmail = await User.findOne({ email: email });
-    if (existingEmail) {
-      return res.status(400).json({
-        status: "failed",
-        error: "User with that email already exists",
-      });
+    const institutionExists = await Institution.findById(institution);
+    if (!institutionExists) {
+      return res
+        .status(404)
+        .json({ status: "failed", error: "Institution not found" });
     }
-    if (role === "stakeholder" && !stakeholder) {
-      return res.status(400).json({
-        status: "failed",
-        error: "Stakeholder is required for stakeholder users",
-      });
+
+    const programExists = await Program.findById(program);
+    if (!programExists) {
+      return res
+        .status(404)
+        .json({ status: "failed", error: "program not found" });
     }
     const password = generatePassword();
 
-    let payload = {
+    await User.create({
       fullName,
       email,
-      password,
-      phoneNumber,
       role,
-      sex,
-      district,
-      preferredLanguage,
       password,
-    };
-
-    if (role === "stakeholder") {
-      payload = { ...payload, stakeholder };
-    }
-
-    await User.create(payload);
+      programLevel,
+      programLevelCodes,
+      institution,
+      program,
+    });
 
     await sendWelcomeEmail(email, fullName, role, password);
 
@@ -121,46 +123,37 @@ exports.changeStatus = async (req, res) => {
   }
 };
 
-exports.getStakeholders = async (req, res) => {
-  try {
-    const stakeholders = await User.find({ role: "stakeholder" }).populate(
-      "stakeholder"
-    );
-    res.status(200).json({ status: "success", stakeholders });
-  } catch (error) {
-    console.log(error);
-    res.status(500).json({
-      status: "failed",
-      error: error?.message,
-    });
-  }
-};
-
 exports.updateUser = async (req, res) => {
   try {
     const { id } = req.params;
     const updateFields = req.body;
 
-    if (updateFields.email) {
-      const existingEmail = await User.findOne({
-        email: updateFields.email,
-        _id: { $ne: id },
-      });
-      if (existingEmail) {
-        return res.status(400).json({
-          status: "failed",
-          error: "Email already in use by another user",
-        });
-      }
-    }
-
-    const updatedUser = await User.findByIdAndUpdate(id, updateFields, {
-      new: true,
-    }).populate("stakeholder");
-    if (!updatedUser) {
+    // Fetch current user to compare roles later
+    const existingUser = await User.findById(id);
+    if (!existingUser) {
       return res.status(404).json({
         status: "failed",
         error: "User not found",
+      });
+    }
+
+    const previousRole = existingUser.role;
+    const updatedUser = await User.findByIdAndUpdate(id, updateFields, {
+      new: true,
+    }).populate("program institution");
+
+    // If role changed, send notification email
+    if (updateFields.role && updateFields.role !== previousRole) {
+      const changeType =
+        isUpgrade(previousRole, updateFields.role) ? "upgrade" : "downgrade";
+
+      // Send email (no password here—just notify about the change)
+      await sendRoleChangeEmail({
+        to: updatedUser.email,
+        name: updatedUser.fullName,
+        oldRole: previousRole,
+        newRole: updateFields.role,
+        changeType,
       });
     }
 
@@ -170,10 +163,17 @@ exports.updateUser = async (req, res) => {
       user: updatedUser,
     });
   } catch (error) {
-    console.log(error);
+    console.error(error);
     res.status(500).json({
       status: "failed",
-      error: error?.message,
+      error: error.message,
     });
   }
 };
+
+// Simple hierarchy for determining upgrade/downgrade
+const ROLE_ORDER = ["student", "classrep", "admin"];
+function isUpgrade(oldRole, newRole) {
+  return ROLE_ORDER.indexOf(newRole) > ROLE_ORDER.indexOf(oldRole);
+}
+

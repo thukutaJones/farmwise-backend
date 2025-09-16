@@ -14,8 +14,8 @@ const router = express.Router();
 router.post("/file-upload", uploadTimetableFile, uploadTimetable);
 router.delete("/clear-all/:institutionId", clearInstitutionSchedule);
 router.get("/:institutionId", getInstitutionSchedules);
-router.get(
-  "/program/today-schedule/:institutionId/:programCode/:day",
+router.post(
+  "/program/today-schedule/:institutionId/:day",
   getProgramSchedule
 );
 
