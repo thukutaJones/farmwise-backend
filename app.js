@@ -16,6 +16,7 @@ const userRoutes = require("./routes/user.routes");
 const scheduleRoutes = require("./routes/schedule.route");
 const institutionRoutes = require("./routes/institution.routes");
 const programRoutes = require("./routes/program.route");
+const chatRoutes = require("./routes/chat.routes");
 
 // Middlewares
 app.use(cors());
@@ -56,5 +57,6 @@ app.use("/api/v1/user", userRoutes);
 app.use("/api/v1/schedule", scheduleRoutes);
 app.use("/api/v1/institution", institutionRoutes);
 app.use("/api/v1/program", programRoutes);
+app.use("/api/v1/chat", chatRoutes);
 
 module.exports = app;

@@ -117,6 +117,7 @@ function parseCell(cellText, year) {
  * @returns {Array<object>} An array of schedule objects.
  */
 exports.extractSchedulesMust = (fileBuffer, institutionId) => {
+  const xlsx = require("xlsx"); // Make sure you have 'xlsx' installed
   const workbook = xlsx.read(fileBuffer, { type: "buffer" });
   const sheetName = workbook.SheetNames[0]; // Assuming data is on the first sheet
   const sheet = workbook.Sheets[sheetName];
@@ -128,6 +129,8 @@ exports.extractSchedulesMust = (fileBuffer, institutionId) => {
   let currentDay = null;
   let currentYear = null;
   let headerRow = null;
+  
+  // Use lowercase keys to match our new case-insensitive approach
   const dayMapper = {
     mon: "monday",
     tue: "tuesday",
@@ -148,28 +151,31 @@ exports.extractSchedulesMust = (fileBuffer, institutionId) => {
   }
 
   if (!headerRow) {
-    console.error("Error: Timetable header row ('DAY', 'YEAR') not found.");
-    return [];
+    throw new Error("Error: Timetable header row ('DAY', 'YEAR') not found.");
   }
 
   // Now, iterate through all rows to extract schedule data
   for (const row of data) {
     if (!row || row.length < 2) continue; // Skip empty or invalid rows
 
-    // Update the current day if a new day is specified in the first column
-    const potentialDay = String(row[0] || "").trim();
-    if (["Mon", "Tue", "Wed", "Thu", "Fri"].includes(potentialDay)) {
-      currentDay = potentialDay;
+    const potentialYear = row[1] ? parseInt(String(row[1]).trim(), 10) : null;
+    const normalizedDay = String(row[0] || "").trim().toLowerCase(); // e.g., "THU" -> "thu"
+
+    // 1. Check if the normalized day exists as a key in our dayMapper (case-insensitive)
+    if (dayMapper[normalizedDay]) {
+      currentDay = normalizedDay; // Store the lowercase version, e.g., "thu"
+      currentYear = null;      // Reset the year context for the new day
     }
 
-    // Update the current year if specified in the second column
-    const potentialYear = row[1] ? parseInt(row[1], 10) : null;
+    // 2. If a new year is found, update the current year.
     if (potentialYear && !isNaN(potentialYear)) {
       currentYear = potentialYear;
     }
 
-    // A row can only be processed if we know the current day and year
-    if (!currentDay || !currentYear) continue;
+    // 3. Only proceed if we have both a valid day and a valid year.
+    if (!currentDay || !currentYear) {
+      continue;
+    }
 
     const processedCols = new Set();
     // Iterate through columns corresponding to time slots (starting from index 2)
@@ -177,7 +183,7 @@ exports.extractSchedulesMust = (fileBuffer, institutionId) => {
       if (
         processedCols.has(col) ||
         !headerRow[col] ||
-        headerRow[col] === "Break"
+        String(headerRow[col]).trim().toLowerCase() === "break"
       ) {
         continue;
       }
@@ -190,7 +196,10 @@ exports.extractSchedulesMust = (fileBuffer, institutionId) => {
 
       // Find how many columns this class spans
       let endCol = col;
-      while (endCol + 1 < headerRow.length && row[endCol + 1] === cellContent) {
+      while (
+        endCol + 1 < row.length &&
+        row[endCol + 1] === cellContent
+      ) {
         endCol++;
       }
 
@@ -205,7 +214,7 @@ exports.extractSchedulesMust = (fileBuffer, institutionId) => {
         classRoom: parsedData.classRoom,
         time: `${startTime}-${endTime}`,
         lecturer: "", // Data not available in the source file
-        day: dayMapper[currentDay.toLowerCase()],
+        day: dayMapper[currentDay], // Directly use the mapped value
       });
 
       // Mark the spanned columns as processed to avoid duplicates

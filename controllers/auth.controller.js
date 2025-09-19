@@ -46,6 +46,7 @@ exports.signUp = async (req, res) => {
     }
 
     const institutionExists = await Institution.findById(institution);
+    console.log(institutionExists);
     if (!institutionExists) {
       return res
         .status(404)
@@ -69,7 +70,13 @@ exports.signUp = async (req, res) => {
       institution,
       program,
     });
-    const token = user.generateToken(institutionExists.code, user?.program?.name);
+
+    const newUser = await User.findById(user?._id).populate("program");
+
+    const token = user.generateToken(
+      institutionExists.code,
+      newUser?.program?.name
+    );
     return res
       .status(201)
       .json({ message: "User created successfully", token });
