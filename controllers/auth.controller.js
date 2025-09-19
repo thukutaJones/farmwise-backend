@@ -69,12 +69,12 @@ exports.signUp = async (req, res) => {
       institution,
       program,
     });
-    const token = user.generateToken(institutionExists.name);
+    const token = user.generateToken(institutionExists.code, user?.program?.name);
     return res
       .status(201)
       .json({ message: "User created successfully", token });
   } catch (error) {
-    console.log(error)
+    console.log(error);
     return res.status(500).json({ status: "failed", error: error.message });
   }
 };
@@ -86,7 +86,9 @@ exports.signIn = async (req, res) => {
     return res.status(400).json({ error: "Please fill in all fields" });
   }
   try {
-    const user = await User.findOne({ email }).select("+password");
+    const user = await User.findOne({ email })
+      .select("+password")
+      .populate("program");
     console.log(user);
 
     if (!user) {
@@ -107,7 +109,7 @@ exports.signIn = async (req, res) => {
 
     const institutionData = await Institution.findById(user?.institution);
 
-    const token = user.generateToken(institutionData.name);
+    const token = user.generateToken(institutionData.code, user?.program?.name);
 
     return res
       .status(200)

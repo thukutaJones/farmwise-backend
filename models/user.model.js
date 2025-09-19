@@ -88,7 +88,7 @@ UserSchema.methods.matchPassword = function (enteredPassword) {
   return bcrypt.compare(enteredPassword, this.password);
 };
 
-UserSchema.methods.generateToken = function (institution) {
+UserSchema.methods.generateToken = function (institution, program) {
   if (!process.env.JWT_SECRET) {
     throw new Error("JWT_SECRET must be defined");
   }
@@ -101,6 +101,7 @@ UserSchema.methods.generateToken = function (institution) {
       institution: institution,
       institutionId: this.institution,
       programCode: this.programLevelCodes,
+      program: program,
     },
     process.env.JWT_SECRET,
     {

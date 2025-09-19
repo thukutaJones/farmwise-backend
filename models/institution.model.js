@@ -12,6 +12,11 @@ const InstitutionSchema = new mongoose.Schema(
       required: [true, "Please indicate the name of the institution"],
       unique: [true, "Institution already exists"],
     },
+    status: {
+      type: String,
+      enum: ["open", "closed"],
+      default: "open",
+    },
     description: {
       type: String,
     },
@@ -20,4 +25,5 @@ const InstitutionSchema = new mongoose.Schema(
 );
 
 module.exports =
-  mongoose.models.Institution || mongoose.model("Institution", InstitutionSchema);
+  mongoose.models.Institution ||
+  mongoose.model("Institution", InstitutionSchema);

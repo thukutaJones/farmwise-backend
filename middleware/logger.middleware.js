@@ -4,10 +4,7 @@ const Log = require("../models/logs.model");
 const logger = createLogger({
   level: "info",
   format: format.combine(format.timestamp(), format.json()),
-  transports: [
-    new transports.File({ filename: "logs/app.log" }),
-    new transports.Console(),
-  ],
+  transports: [new transports.File({ filename: "logs/app.log" })],
 });
 
 const logMiddleware = (req, res, next) => {

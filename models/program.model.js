@@ -10,7 +10,6 @@ const ProgramSchem = new mongoose.Schema(
     name: {
       type: String,
       required: [true, "Please indicate the name of the program"],
-      unique: [true, "program already exists"],
     },
     levels: [
       {
