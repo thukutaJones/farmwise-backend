@@ -2,12 +2,17 @@ const User = require("../models/user.model");
 const Institution = require("../models/institution.model");
 const Program = require("../models/program.model");
 const { generatePassword } = require("../utils/generatePassword");
-const { sendWelcomeEmail, sendRoleChangeEmail } = require("../services/email.service");
+const {
+  sendWelcomeEmail,
+  sendRoleChangeEmail,
+} = require("../services/email.service");
 
 exports.getUserData = async (req, res) => {
   try {
     const { id } = req.params;
-    const user = await User.findById(id).populate("program institution");
+    const user = await User.findById(id)
+      .populate("program", "name")
+      .populate("institution");
     res.status(200).json({ status: "success", user });
   } catch (error) {
     res.status(500).json({
@@ -144,8 +149,9 @@ exports.updateUser = async (req, res) => {
 
     // If role changed, send notification email
     if (updateFields.role && updateFields.role !== previousRole) {
-      const changeType =
-        isUpgrade(previousRole, updateFields.role) ? "upgrade" : "downgrade";
+      const changeType = isUpgrade(previousRole, updateFields.role)
+        ? "upgrade"
+        : "downgrade";
 
       // Send email (no password here—just notify about the change)
       await sendRoleChangeEmail({
@@ -176,4 +182,3 @@ const ROLE_ORDER = ["student", "classrep", "admin"];
 function isUpgrade(oldRole, newRole) {
   return ROLE_ORDER.indexOf(newRole) > ROLE_ORDER.indexOf(oldRole);
 }
-
