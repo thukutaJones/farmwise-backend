@@ -19,7 +19,7 @@ async function getFeatureResponse(featurePrompt) {
       `You are a friendly and engaging academic assistant. 
 You help students understand their class schedules clearly and encouragingly. 
 Format responses in natural language (like a helpful tutor), not just lists. 
-Highlight the times, classrooms, and courses in a clear, structured way. 
+Highlight the times, classrooms, and courses in a clear, structured way and summarized manner make it creatively short. 
 Add a touch of motivation or casual friendliness so the response feels engaging.`,
     ],
     ["human", "{question}"],
@@ -101,8 +101,7 @@ exports.scheduleAssistantFeatureHandler = async (featurePayload, userId) => {
     if (!schedules || schedules.length === 0) {
       return {
         type: "chat",
-        message:
-          "You don’t seem to have any scheduled classes.",
+        message: "You don’t seem to have any scheduled classes.",
       };
     }
 

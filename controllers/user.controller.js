@@ -11,7 +11,7 @@ exports.getUserData = async (req, res) => {
   try {
     const { id } = req.params;
     const user = await User.findById(id)
-      .populate("program", "name")
+      .populate("program")
       .populate("institution");
     res.status(200).json({ status: "success", user });
   } catch (error) {

@@ -67,6 +67,10 @@ const UserSchema = new mongoose.Schema(
       enum: ["active", "terminated", "inactive"],
       default: "active",
     },
+    pushNotificationToken: {
+      type: String,
+      select: false,
+    },
     resetPasswordToken: {
       type: String,
     },
