@@ -108,10 +108,10 @@ exports.signIn = async (req, res) => {
     if (user?.status !== "active") {
       return res.status(401).json({
         status: "failed",
-        error:
+        error: 
           "Please contact your admin for assistance. Your account is deactivated",
       });
-    }
+    } 
 
     if (!user || !(await user.matchPassword(password))) {
       return res.status(401).json({ error: "Invalid credentials" });

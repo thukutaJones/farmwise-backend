@@ -67,10 +67,9 @@ const UserSchema = new mongoose.Schema(
       enum: ["active", "terminated", "inactive"],
       default: "active",
     },
-    pushNotificationToken: {
-      type: String,
-      select: false,
-    },
+    pushNotificationTokens: [
+      { token: String, device: String, lastActive: Date },
+    ],
     resetPasswordToken: {
       type: String,
     },
@@ -103,7 +102,7 @@ UserSchema.methods.generateToken = function (institution, program) {
       email: this.email,
       name: this.fullName,
       institution: institution,
-      institutionId: this.institution,
+      institutionId: this.institution?._id,
       programCode: this.programLevelCodes,
       program: program,
     },
@@ -113,5 +112,9 @@ UserSchema.methods.generateToken = function (institution, program) {
     }
   );
 };
+
+UserSchema.index({ email: 1 });
+UserSchema.index({ role: 1, institution: 1, program: 1 });
+UserSchema.index({ pushNotificationTokens: 1 });
 
 module.exports = mongoose.model("User", UserSchema);

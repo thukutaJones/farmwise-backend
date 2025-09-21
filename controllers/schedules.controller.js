@@ -1,5 +1,6 @@
 const { default: mongoose } = require("mongoose");
 const Schedule = require("../models/schedule.model");
+const Classes = require("../models/classes.model");
 const {
   extractSchedulesMzuni,
   extractSchedulesMust,
@@ -23,7 +24,7 @@ exports.uploadTimetable = async (req, res) => {
     const institutionDetails = await Institution.findById(institution);
     let schedules = [];
 
-    if (institutionDetails.code === "MZUNI") { 
+    if (institutionDetails.code === "MZUNI") {
       schedules = extractSchedulesMzuni(req.file.buffer, institution);
     } else if (institutionDetails.code === "MUST") {
       schedules = extractSchedulesMust(req.file.buffer, institution);
@@ -121,6 +122,69 @@ exports.getProgramSchedule = async (req, res) => {
   }
 };
 
+exports.getProgramSchedules = async (req, res) => {
+  try {
+    const { day, institutionId } = req.params;
+    const { programCode } = req.body;
+    console.log(
+      `Day: ${day}, InstitutionId: ${institutionId}, ProgramCode: ${programCode}`
+    );
+
+    if (!programCode || !day || !institutionId) {
+      return res.status(400).json({
+        status: "failed",
+        error: "programCode, day and institutionId are required",
+      });
+    }
+
+    // start/end of *today’s* calendar date
+    const now = new Date();
+    const startOfToday = new Date(now.setHours(0, 0, 0, 0));
+    const endOfToday = new Date(now.setHours(23, 59, 59, 999));
+
+    const parseStartTime = (timeStr) => {
+      if (!timeStr) return 0;
+      const [start] = timeStr.split("-");
+      let [hours, minutes] = start.match(/\d+/g).map(Number);
+      if (/PM/i.test(start) && hours !== 12) hours += 12;
+      if (/AM/i.test(start) && hours === 12) hours = 0;
+      return hours * 60 + minutes;
+    };
+
+    // 1) Only today's classes
+    // 2) Populate schedule filtered by weekday + institution + program
+    const classes = await Classes.find({
+      createdAt: { $gte: startOfToday, $lte: endOfToday },
+    })
+      .populate({
+        path: "schedule",
+        match: {
+          institution: institutionId,
+          day: day.toLowerCase(), // store days lowercased for consistency
+          programLevelCodes: { $in: programCode },
+        },
+        options: { lean: true },
+      })
+      .lean();
+
+    // remove classes whose schedule didn’t match the populate filter
+    const filtered = classes.filter((cls) => cls.schedule);
+
+    // sort by the populated schedule’s start time
+    filtered.sort(
+      (a, b) =>
+        parseStartTime(a.schedule.time) - parseStartTime(b.schedule.time)
+    );
+    res.status(200).json({
+      status: "success",
+      count: filtered.length,
+      classes: filtered,
+    });
+  } catch (error) {
+    res.status(500).json({ status: "failed", error: error.message });
+  }
+};
+
 exports.getSchedules = async (req, res) => {
   try {
     const schedules = await Schedule.find().populate("institution");
@@ -189,5 +253,49 @@ exports.deleteSchedule = async (req, res) => {
   } catch (error) {
     console.log(error);
     res.status(500).json({ status: "failed", error: error.message });
+  }
+};
+
+exports.updateClass = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const updates = req.body;
+
+    // allowed keys
+    const allowedFields = ["status", "lecture"];
+    const updateKeys = Object.keys(updates);
+
+    // check for invalid keys
+    const invalidKeys = updateKeys.filter((k) => !allowedFields.includes(k));
+    if (invalidKeys.length > 0) {
+      return res.status(400).json({
+        status: "failed",
+        message: `Only the following fields can be updated: ${allowedFields.join(
+          ", "
+        )}`,
+      });
+    }
+
+    const updatedClass = await Classes.findByIdAndUpdate(
+      id,
+      { $set: updates },
+      { new: true, runValidators: true }
+    ).populate("schedule");
+
+    if (!updatedClass) {
+      return res.status(404).json({
+        status: "failed",
+        message: "Class not found",
+      });
+    }
+
+    res.status(200).json({
+      status: "success",
+    });
+  } catch (error) {
+    res.status(500).json({
+      status: "failed",
+      error: error.message,
+    });
   }
 };

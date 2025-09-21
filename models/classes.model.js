@@ -20,4 +20,6 @@ const ClassesSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+ClassesSchema.index({ schedule: 1, createdAt: 1 });
+
 module.exports = mongoose.model("Classes", ClassesSchema);
