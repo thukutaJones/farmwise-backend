@@ -18,6 +18,7 @@ const institutionRoutes = require("./routes/institution.routes");
 const programRoutes = require("./routes/program.route");
 const chatRoutes = require("./routes/chat.routes");
 const notificationRoutes = require("./routes/notification.route");
+const analyticsRoutes = require("./routes/analytics.route");
 
 // Middlewares
 app.use(cors());
@@ -60,5 +61,6 @@ app.use("/api/v1/institution", institutionRoutes);
 app.use("/api/v1/program", programRoutes);
 app.use("/api/v1/chat", chatRoutes);
 app.use("/api/v1/notification", notificationRoutes);
+app.use("/api/v1/analytics", analyticsRoutes);
 
 module.exports = app;

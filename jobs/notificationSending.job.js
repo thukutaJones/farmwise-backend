@@ -1,7 +1,6 @@
 const cron = require("node-cron");
 const { Expo } = require("expo-server-sdk");
 const Notification = require("../models/notification.model");
-const User = require("../models/user.model");
 
 const expo = new Expo();
 
@@ -12,29 +11,43 @@ const sendPendingNotifications = async () => {
   try {
     const now = new Date();
 
-    // Find notifications that should be sent
+    console.log(`🔍 Checking for pending notifications at ${now.toISOString()}`);
+
+    // Find notifications that should be sent (due & not yet sent)
     const pendingNotifications = await Notification.find({
       isSent: false,
-      sendAt: { $lte: now },
-    }).populate("user", "pushNotificationToken fullName");
+      scheduledAt: { $lte: now }, // due time has passed
+    }).populate("user", "pushNotificationTokens fullName");
+
+    console.log(`📌 Found ${pendingNotifications.length} pending notifications`);
 
     if (pendingNotifications.length === 0) return;
 
     const messages = [];
 
     for (const notif of pendingNotifications) {
-      const pushToken = notif.user?.pushNotificationToken;
+      const tokens = notif.user?.pushNotificationTokens || [];
 
-      if (pushToken && Expo.isExpoPushToken(pushToken)) {
-        messages.push({
-          to: pushToken,
-          sound: "default", // default sound
-          title: notif.title,
-          body: notif.body,
-          data: { notificationId: notif._id },
-        });
+      console.log(
+        `Preparing to send "${notif.title}" to ${tokens.length} devices for user ${notif.user?.fullName}`
+      );
+
+      for (const token of tokens) {
+        if (Expo.isExpoPushToken(token?.token)) {
+          messages.push({
+            to: token.token,
+            sound: "default",
+            title: notif.title,
+            body: notif.body,
+            data: { notificationId: notif._id },
+          });
+        } else {
+          console.log(`⚠️ Invalid Expo push token: ${token}`);
+        }
       }
     }
+
+    console.log(`📤 Prepared ${messages.length} push messages`);
 
     // Send notifications in batches (Expo recommends batches of 100)
     const chunks = expo.chunkPushNotifications(messages);
@@ -43,7 +56,7 @@ const sendPendingNotifications = async () => {
       try {
         await expo.sendPushNotificationsAsync(chunk);
       } catch (err) {
-        console.error("Error sending push notifications chunk:", err);
+        console.error("❌ Error sending push notifications chunk:", err);
       }
     }
 
@@ -51,12 +64,17 @@ const sendPendingNotifications = async () => {
     const sentIds = pendingNotifications.map((n) => n._id);
     await Notification.updateMany(
       { _id: { $in: sentIds } },
-      { $set: { isSent: true, sentAt: new Date() } }
+      {
+        $set: {
+          isSent: true,
+          sentAt: new Date(), // ✅ record actual send time
+        },
+      }
     );
 
-    console.log(`Sent ${pendingNotifications.length} notifications`);
+    console.log(`✅ Sent ${pendingNotifications.length} notifications`);
   } catch (err) {
-    console.error("Notification sender error:", err);
+    console.error("❌ Notification sender error:", err);
   }
 };
 
@@ -64,5 +82,5 @@ const sendPendingNotifications = async () => {
  * Start the cron to send notifications every minute
  */
 exports.startNotificationSender = () => {
-  cron.schedule("* * * * *", sendPendingNotifications);
+  cron.schedule("* * * * *", sendPendingNotifications); // every minute
 };

@@ -110,7 +110,6 @@ exports.getProgramSchedule = async (req, res) => {
 
     schedules.sort((a, b) => parseStartTime(a.time) - parseStartTime(b.time));
 
-    console.log("Schedules: ", schedules);
 
     res.status(200).json({
       status: "success",

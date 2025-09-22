@@ -21,8 +21,8 @@ const createClassNotifications = async (classDoc) => {
   if (period === "PM" && hours !== 12) adjustedHours += 12;
   if (period === "AM" && hours === 12) adjustedHours = 0;
 
-  const sendAt = new Date();
-  sendAt.setHours(adjustedHours, minutes - 10, 0, 0); // 10 minutes before class
+  const scheduledAt = new Date();
+  scheduledAt.setHours(adjustedHours, minutes - 10, 0, 0); // 10 minutes before class
 
   // Find students in the relevant program levels
   const students = await User.find({
@@ -38,7 +38,7 @@ const createClassNotifications = async (classDoc) => {
     body: `Your class ${schedule.course} in ${schedule.classRoom} starts at ${schedule.time}`,
     relatedSchedule: schedule._id,
     isSent: false,
-    sendAt,
+    scheduledAt, // ✅ when it *should* be sent
   }));
 
   if (notifications.length > 0) {
@@ -50,7 +50,8 @@ const createClassNotifications = async (classDoc) => {
  * Daily class generator and notification scheduler
  */
 exports.startDailyClassGenerator = () => {
-  cron.schedule("54 16 * * *", async () => {
+  // Runs daily at 23:29 server time
+  cron.schedule("39 1 * * *", async () => {
     try {
       const today = getToday();
       const now = new Date();
@@ -76,9 +77,11 @@ exports.startDailyClassGenerator = () => {
         }
       }
 
-      console.log(`Daily classes created and notifications queued for ${today}`);
+      console.log(
+        `✅ Daily classes created and notifications queued for ${today}`
+      );
     } catch (err) {
-      console.error("Daily class generator error:", err);
+      console.error("❌ Daily class generator error:", err);
     }
   });
 };

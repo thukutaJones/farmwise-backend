@@ -23,15 +23,24 @@ const NotificationSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "Schedule",
     },
+
+    // ✅ When the notification should be sent
+    scheduledAt: {
+      type: Date,
+      required: true,
+    },
+    sentAt: {
+      type: Date,
+    },
+
     isSent: {
       type: Boolean,
       default: false,
     },
-    sentAt: Date,
   },
   { timestamps: true }
 );
 
-NotificationSchema.index({ user: 1, isSent: 1 }); // efficient queries to get pending notifications
+NotificationSchema.index({ user: 1, isSent: 1, scheduledAt: 1 });
 
 module.exports = mongoose.model("Notification", NotificationSchema);
