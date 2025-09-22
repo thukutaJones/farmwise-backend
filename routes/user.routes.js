@@ -10,10 +10,10 @@ const { authorize } = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
-router.get("/:id", getUserData);
-router.get("/", getAllUsers);
-router.post("/", addUser);
-router.post("/status", changeStatus);
-router.put("/:id", updateUser);
+router.get("/:id", authorize(["classRep", "student", "admin"]), getUserData);
+router.get("/", authorize(["admin"]), getAllUsers);
+router.post("/", authorize(["admin"]), addUser);
+router.post("/status", authorize(["admin"]), changeStatus);
+router.put("/:id", authorize(["classRep", "student", "admin"]), updateUser);
 
 module.exports = router;

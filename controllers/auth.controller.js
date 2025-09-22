@@ -108,10 +108,10 @@ exports.signIn = async (req, res) => {
     if (user?.status !== "active") {
       return res.status(401).json({
         status: "failed",
-        error: 
+        error:
           "Please contact your admin for assistance. Your account is deactivated",
       });
-    } 
+    }
 
     if (!user || !(await user.matchPassword(password))) {
       return res.status(401).json({ error: "Invalid credentials" });
@@ -188,3 +188,29 @@ exports.resetPassword = async (req, res) => {
     return res.status(500).json({ error: error.message });
   }
 };
+
+// Log out user (push token removal)
+exports.logout = async (req, res) => {
+  try {
+    const { userId, pushNotificationToken } = req.body;
+    if (!userId || !pushNotificationToken) {
+      return res.status(400).json({ status: "failed", error: "User ID and token are required" });
+    }
+
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ status: "failed", error: "User not found" });
+    }
+
+    // Remove the token
+    await User.updateOne(
+      { _id: userId },
+      { $pull: { pushNotificationTokens: { token: pushNotificationToken } } }
+    );
+
+    return res.status(200).json({ status: "success", message: "User logged out successfully" });
+  } catch (error) {
+    return res.status(500).json({ status: "failed", error: error.message });
+  }
+};
+
