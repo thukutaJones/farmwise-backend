@@ -97,47 +97,17 @@ exports.sendRoleChangeEmail = async ({
   }
 };
 
-exports.sendResetPasswordEmail = async (to, link) => {
-  try {
-    await transporter.sendMail({
-      to,
-      subject: "Reset Your Yamwa Password",
-      html: `
-        <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: auto; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
-          
-          <div style="background-color: #16a34a; padding: 20px; color: white; text-align: center;">
-            <h2 style="margin: 0; font-size: 24px;">Password Reset Request</h2>
-          </div>
-
-          <div style="padding: 20px; color: #334155; font-size: 16px; line-height: 1.6;">
-            <p>Hello,</p>
-
-            <p>We received a request to reset the password for your <strong>Yamwa</strong> account.</p>
-
-            <p style="margin: 20px 0; text-align: center;">
-              <a href="${link}" style="display: inline-block; background-color: #2563eb; color: white; padding: 12px 20px; border-radius: 6px; text-decoration: none; font-weight: bold;">
-                Reset Password
-              </a>
-            </p>
-
-            <p>If the button above doesn’t work, copy and paste this link into your browser:</p>
-            <p style="word-break: break-all; color: #2563eb;">
-              ${link}
-            </p>
-
-            <p>This link will expire in <strong>1 hour</strong>. If you did not request a password reset, you can safely ignore this email.</p>
-
-            <p>Best regards,<br/>The Yamwa Team</p>
-          </div>
-
-          <div style="background-color: #f1f5f9; padding: 15px; text-align: center; font-size: 12px; color: #64748b;">
-            This is an automated message. Please do not reply.
-          </div>
-
-        </div>
-      `,
-    });
-  } catch (error) {
-    console.log("Failed to send reset password email:", error);
-  }
+exports.sendOtpEmail = async (to, otp) => {
+  await transporter.sendMail({
+    to,
+    subject: "Your Yamwa Password Reset OTP",
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width:600px;margin:auto;">
+        <h2 style="color:#16a34a;">Yamwa Password Reset</h2>
+        <p>Use this OTP to reset your password. It expires in <strong>10 minutes</strong>.</p>
+        <p style="font-size:24px;font-weight:bold;color:#2563eb;text-align:center;">${otp}</p>
+        <p>If you did not request this, you can safely ignore this email.</p>
+      </div>
+    `,
+  });
 };
