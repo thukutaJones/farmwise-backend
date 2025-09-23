@@ -8,6 +8,7 @@ const {
   deleteSchedule,
   getProgramSchedules,
   updateClass,
+  getProgramClasses,
 } = require("../controllers/schedules.controller");
 const express = require("express");
 const {
@@ -47,5 +48,6 @@ router.post(
   getProgramSchedules
 );
 router.patch("/class/:id", authorize(["classRep", "admin"]), updateClass);
+router.post("/program/:institutionId", getProgramClasses);
 
 module.exports = router;

@@ -6,6 +6,26 @@ exports.extractSchedulesMzuni = (fileBuffer, institutionId) => {
 
   const schedules = [];
 
+  // Helper to expand programs with trailing year
+  const expandPrograms = (programCell) => {
+    const cell = programCell.trim();
+    const match = cell.match(/(\d+)\s*$/); // trailing digits
+
+    if (!match) {
+      // no trailing digits -> just split normally
+      return cell.split("/").map((p) => p.trim()).filter(Boolean);
+    }
+
+    const year = match[1];
+    const withoutYear = cell.slice(0, match.index);
+
+    return withoutYear
+      .split("/")
+      .map((p) => p.trim())
+      .filter(Boolean)
+      .map((p) => p + year);
+  };
+
   sheetNames.forEach((sheetName) => {
     const sheet = workbook.Sheets[sheetName];
     const timetableData = xlsx.utils.sheet_to_json(sheet, { header: 1 });
@@ -19,11 +39,8 @@ exports.extractSchedulesMzuni = (fileBuffer, institutionId) => {
       const programCell = row[0];
       if (!programCell) return;
 
-      // Split program codes by "/", trim whitespace, remove empties
-      const programCodes = programCell
-        .split("/")
-        .map((code) => code.trim())
-        .filter(Boolean);
+      // Expand program codes with trailing year
+      const programCodes = expandPrograms(programCell);
 
       let currentCourse = null;
       let currentLocation = null;
@@ -49,7 +66,7 @@ exports.extractSchedulesMzuni = (fileBuffer, institutionId) => {
 
           schedules.push({
             institution: institutionId,
-            programLevelCodes: programCodes, // <-- now an array of codes
+            programLevelCodes: programCodes, // now each program has the year
             course,
             classRoom: location || "--",
             time: `${startTime}-${endTime}`,
@@ -69,6 +86,7 @@ exports.extractSchedulesMzuni = (fileBuffer, institutionId) => {
 
   return schedules;
 };
+
 
 /**
  * Parses a timetable cell string to extract schedule details.

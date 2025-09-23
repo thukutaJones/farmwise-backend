@@ -51,7 +51,7 @@ const createClassNotifications = async (classDoc) => {
  */
 exports.startDailyClassGenerator = () => {
   // Runs daily at 23:29 server time
-  cron.schedule("39 1 * * *", async () => {
+  cron.schedule("08 14 * * *", async () => {
     try {
       const today = getToday();
       const now = new Date();

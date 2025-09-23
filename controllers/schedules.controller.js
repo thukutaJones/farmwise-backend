@@ -298,3 +298,70 @@ exports.updateClass = async (req, res) => {
     });
   }
 };
+
+
+exports.getProgramClasses = async (req, res) => {
+  try {
+    const { institutionId } = req.params;
+    const { programCode } = req.body;
+
+    if (!programCode || !institutionId) {
+      return res.status(400).json({
+        status: "failed",
+        message: "programCode and institutionId are required",
+      });
+    }
+
+    // Find classes whose linked schedule matches the institution + programCode
+    const classes = await Classes.find()
+      .populate({
+        path: "schedule",
+        match: {
+          institution: institutionId,
+          programLevelCodes: { $in: programCode },
+        },
+      })
+      .lean();
+
+    // Filter out any class without a matching schedule
+    const filtered = classes.filter((cls) => cls.schedule);
+
+    // Sort by schedule start time (across all days)
+    const parseStartTime = (timeStr) => {
+      if (!timeStr) return 0;
+      const [start] = timeStr.split("-");
+      let [hours, minutes] = start.match(/\d+/g).map(Number);
+      if (/PM/i.test(start) && hours !== 12) hours += 12;
+      if (/AM/i.test(start) && hours === 12) hours = 0;
+      return hours * 60 + (minutes || 0);
+    };
+
+    filtered.sort(
+      (a, b) => parseStartTime(a.schedule.time) - parseStartTime(b.schedule.time)
+    );
+
+    // Shape response
+    const result = filtered.map((cls) => ({
+      classId: cls._id,
+      status: cls.status,
+      lectureNotes: cls.lecture,
+      scheduleId: cls.schedule._id,
+      course: cls.schedule.course,
+      classRoom: cls.schedule.classRoom,
+      day: cls.schedule.day,
+      time: cls.schedule.time,
+      lecturer: cls.schedule.lecturer || "",
+      createdAt: cls.createdAt,
+      updatedAt: cls.updatedAt,
+    }));
+
+    res.status(200).json({
+      status: "success",
+      count: result.length,
+      classes: result,
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ status: "failed", error: err.message });
+  }
+};
