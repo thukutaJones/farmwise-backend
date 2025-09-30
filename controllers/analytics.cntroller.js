@@ -3,7 +3,7 @@ const Classes = require("../models/classes.model");
 const Notification = require("../models/notification.model");
 const Chat = require("../models/chat.model");
 const Log = require("../models/logs.model");
-const Institution = require("../models/institution.model");
+const Institution = require("../models/category.model");
 const Schedule = require("../models/schedule.model");
 const Program = require("../models/program.model");
 

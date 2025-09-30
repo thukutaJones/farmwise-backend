@@ -111,6 +111,7 @@
  *           type: string
  *           format: date-time
  */
+
 const {
   chatBot,
   getUserConversation,
@@ -120,10 +121,10 @@ const { authorize } = require("../middleware/authMiddleware");
 
 router = express.Router();
 
-router.post("/", authorize(["classRep", "student", "admin"]), chatBot);
+router.post("/", authorize(["farmer", "instructor", "admin"]), chatBot);
 router.get(
   "/:userId",
-  authorize(["classRep", "student", "admin"]),
+  authorize(["farmer", "instructor", "admin"]),
   getUserConversation
 );
 

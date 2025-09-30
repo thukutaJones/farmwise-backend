@@ -1,16 +1,16 @@
 /**
  * @swagger
  * tags:
- *   name: Institutions
- *   description: API endpoints for managing institutions
+ *   name: Categories
+ *   description: API endpoints for managing Categories
  */
 
 /**
  * @swagger
- * /api/v1/institution/:
+ * /api/v1/category/:
  *   post:
- *     summary: Create a new institution
- *     tags: [Institutions]
+ *     summary: Create a new category
+ *     tags: [Categories]
  *     security:
  *       - bearerAuth: []
  *     requestBody:
@@ -21,29 +21,29 @@
  *             type: object
  *             required:
  *               - name
- *               - code
+ *               - slug
  *             properties:
  *               name:
  *                 type: string
- *                 description: Name of the institution
- *               code:
+ *                 description: Name of the category
+ *               slug:
  *                 type: string
- *                 description: Unique code for the institution
+ *                 description: Unique slug for the category
  *               status:
  *                 type: string
  *                 enum: [open, closed]
  *                 default: open
- *                 description: Status of the institution
+ *                 description: Status of the category
  *               description:
  *                 type: string
- *                 description: Description of the institution
+ *                 description: Description of the category
  *     responses:
  *       201:
- *         description: Institution created successfully
+ *         description: Category created successfully
  *         content:
  *           application/json:
  *             schema:
- *               $ref: '#/components/schemas/Institution'
+ *               $ref: '#/components/schemas/Category'
  *       400:
  *         description: Bad request
  *       401:
@@ -52,51 +52,51 @@
 
 /**
  * @swagger
- * /api/v1/institution/:
+ * /api/v1/category/:
  *   get:
- *     summary: Get all institutions
- *     tags: [Institutions]
+ *     summary: Get all Categories
+ *     tags: [Categories]
  *     responses:
  *       200:
- *         description: List of institutions
+ *         description: List of Categories
  *         content:
  *           application/json:
  *             schema:
  *               type: array
  *               items:
- *                 $ref: '#/components/schemas/Institution'
+ *                 $ref: '#/components/schemas/Category'
  */
 
 /**
  * @swagger
- * /api/v1/institution/{id}:
+ * /api/v1/category/{id}:
  *   get:
- *     summary: Get institution by ID
- *     tags: [Institutions]
+ *     summary: Get category by ID
+ *     tags: [Categories]
  *     parameters:
  *       - in: path
  *         name: id
  *         required: true
  *         schema:
  *           type: string
- *         description: Institution ID
+ *         description: Category ID
  *     responses:
  *       200:
- *         description: Institution details
+ *         description: Category details
  *         content:
  *           application/json:
  *             schema:
- *               $ref: '#/components/schemas/Institution'
+ *               $ref: '#/components/schemas/Category'
  *       404:
- *         description: Institution not found
+ *         description: Category not found
  */
 
 /**
  * @swagger
- * /api/v1/institution/{id}:
+ * /api/v1/category/{id}:
  *   put:
- *     summary: Update institution by ID
- *     tags: [Institutions]
+ *     summary: Update category by ID
+ *     tags: [Categories]
  *     security:
  *       - bearerAuth: []
  *     parameters:
@@ -105,7 +105,7 @@
  *         required: true
  *         schema:
  *           type: string
- *         description: Institution ID
+ *         description: Category ID
  *     requestBody:
  *       required: true
  *       content:
@@ -115,7 +115,7 @@
  *             properties:
  *               name:
  *                 type: string
- *               code:
+ *               slug:
  *                 type: string
  *               status:
  *                 type: string
@@ -124,25 +124,25 @@
  *                 type: string
  *     responses:
  *       200:
- *         description: Institution updated successfully
+ *         description: Category updated successfully
  *         content:
  *           application/json:
  *             schema:
- *               $ref: '#/components/schemas/Institution'
+ *               $ref: '#/components/schemas/Category'
  *       400:
  *         description: Bad request
  *       401:
  *         description: Unauthorized
  *       404:
- *         description: Institution not found
+ *         description: Category not found
  */
 
 /**
  * @swagger
- * /api/v1/institution/{id}:
+ * /api/v1/category/{id}:
  *   delete:
- *     summary: Delete institution by ID
- *     tags: [Institutions]
+ *     summary: Delete category by ID
+ *     tags: [Categories]
  *     security:
  *       - bearerAuth: []
  *     parameters:
@@ -151,39 +151,39 @@
  *         required: true
  *         schema:
  *           type: string
- *         description: Institution ID
+ *         description: Category ID
  *     responses:
  *       200:
- *         description: Institution deleted successfully
+ *         description: Category deleted successfully
  *       401:
  *         description: Unauthorized
  *       404:
- *         description: Institution not found
+ *         description: Category not found
  */
 
 /**
  * @swagger
  * components:
  *   schemas:
- *     Institution:
+ *     Category:
  *       type: object
  *       properties:
  *         _id:
  *           type: string
- *           description: Institution ID
+ *           description: Category ID
  *         name:
  *           type: string
- *           description: Name of the institution
- *         code:
+ *           description: Name of the category
+ *         slug:
  *           type: string
- *           description: Unique code for the institution
+ *           description: Unique slug for the category
  *         status:
  *           type: string
  *           enum: [open, closed]
- *           description: Status of the institution
+ *           description: Status of the category
  *         description:
  *           type: string
- *           description: Description of the institution
+ *           description: Description of the category
  *         createdAt:
  *           type: string
  *           format: date-time
@@ -194,21 +194,21 @@
  *           description: Last update timestamp
  */
 const {
-  deleteInstitution,
-  updateInstitution,
-  getInstitutionById,
-  getInstitutions,
-  createInstitution,
-} = require("../controllers/institution.controller");
+  deleteCategory,
+  updateCategory,
+  getCategoryById,
+  getCategories,
+  createCategory,
+} = require("../controllers/category.controller");
 const express = require("express");
 const { authorize } = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
-router.post("/", authorize(["admin"]), createInstitution);
-router.get("/", getInstitutions);
-router.get("/:id", getInstitutionById);
-router.put("/:id", authorize(["admin"]), updateInstitution);
-router.delete("/:id", authorize(["admin"]), deleteInstitution);
+router.post("/", authorize(["admin"]), createCategory);
+router.get("/", getCategories);
+router.get("/:id", getCategoryById);
+router.put("/:id", authorize(["admin"]), updateCategory);
+router.delete("/:id", authorize(["admin"]), deleteCategory);
 
 module.exports = router;

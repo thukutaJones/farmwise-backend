@@ -9,25 +9,35 @@ require("dotenv").config();
 
 const app = express();
 
-// routes
-const defaultRoutes = require("./routes/default.routes");
-const authRoutes = require("./routes/auth.routes");
-const userRoutes = require("./routes/user.routes");
-const scheduleRoutes = require("./routes/schedule.route");
-const institutionRoutes = require("./routes/institution.routes");
-const programRoutes = require("./routes/program.route");
-const chatRoutes = require("./routes/chat.routes");
-const notificationRoutes = require("./routes/notification.route");
-const analyticsRoutes = require("./routes/analytics.route");
+// ==== CORS ====
+app.use(
+  cors({
+    origin: "*", // frontend origin
+    methods: ["GET", "POST", "PUT", "DELETE"],
+    allowedHeaders: ["Content-Type", "Authorization", "Range"], // allow Range for video streaming
+    exposedHeaders: ["Content-Range", "Accept-Ranges"], // expose headers for video
+    credentials: true,
+  })
+);
 
-// Middlewares
-app.use(cors());
+// ==== Helmet (disable crossOriginEmbedderPolicy for video) ====
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+    crossOriginEmbedderPolicy: false,
+  })
+);
+
+// JSON + logging
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
-app.use(helmet());
 app.set("trust proxy", 1);
 app.use(logMiddleware);
+
+// Swagger
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+
+// Disable caching
 app.use((req, res, next) => {
   res.setHeader(
     "Cache-Control",
@@ -39,28 +49,34 @@ app.use((req, res, next) => {
   next();
 });
 
+// ==== Static uploads (for video serving) ====
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 console.log("Static uploads path:", path.join(__dirname, "uploads"));
 
-//rate limiting
+// Rate limiting
 const limiter = ratelimit({
   max: 100,
-  windoMs: 60 * 60 * 1000,
+  windowMs: 60 * 60 * 1000,
   message: "Server is busy please try again later!!!!",
 });
-
-process.removeAllListeners("warning");
-
-//ROUTES
 app.use("/api", limiter);
+
+// ROUTES
+const defaultRoutes = require("./routes/default.routes");
+const authRoutes = require("./routes/auth.routes");
+const categoryRoutes = require("./routes/category.routes");
+const notificationRoutes = require("./routes/notification.route");
+const courseRoutes = require("./routes/cuorse.routes");
+const lessonRoutes = require("./routes/lesson.route");
+const chatRoutes = require("./routes/chat.routes");
+
 app.use("/", defaultRoutes);
 app.use("/api/v1/auth", authRoutes);
-app.use("/api/v1/user", userRoutes);
-app.use("/api/v1/schedule", scheduleRoutes);
-app.use("/api/v1/institution", institutionRoutes);
-app.use("/api/v1/program", programRoutes);
-app.use("/api/v1/chat", chatRoutes);
+app.use("/api/v1/category", categoryRoutes);
 app.use("/api/v1/notification", notificationRoutes);
-app.use("/api/v1/analytics", analyticsRoutes);
+app.use("/api/v1/course", courseRoutes);
+app.use("/api/v1/lesson", lessonRoutes);
+app.use("/api/v1/chat", chatRoutes);
+
 
 module.exports = app;

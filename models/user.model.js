@@ -6,6 +6,12 @@ require("dotenv").config();
 
 const UserSchema = new mongoose.Schema(
   {
+    userName: {
+      type: String,
+      required: [true, "Username is required"],
+      unique: [true, "User name already exitsts"],
+      trim: true,
+    },
     fullName: {
       type: String,
       required: [true, "Full name is required"],
@@ -13,8 +19,7 @@ const UserSchema = new mongoose.Schema(
     },
     email: {
       type: String,
-      required: [true, "Email is required"],
-      unique: true,
+      required: false,
       lowercase: true,
       trim: true,
       validate: [validator.isEmail, "Invalid email format"],
@@ -27,6 +32,14 @@ const UserSchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
+    district: {
+      type: String,
+      trim: true,
+    },
+    bio: {
+      type: String,
+      trim: true,
+    },
     password: {
       type: String,
       minlength: [8, "Password must be at least 8 characters"],
@@ -35,29 +48,9 @@ const UserSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ["admin", "student", "classRep"],
+      enum: ["admin", "farmer", "instructor"],
       default: "user",
     },
-    institution: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Institution",
-      required: [true, "Innstitution is required"],
-    },
-    program: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Program",
-      required: [true, "Program is required"],
-    },
-    programLevel: {
-      type: String,
-      required: [true, "Please indicate the level of the program"],
-    },
-    programLevelCodes: [
-      {
-        type: String,
-        required: [true, "Please indicate the code of the program"],
-      },
-    ],
     profilePhoto: {
       type: String,
       default: "",
@@ -91,7 +84,7 @@ UserSchema.methods.matchPassword = function (enteredPassword) {
   return bcrypt.compare(enteredPassword, this.password);
 };
 
-UserSchema.methods.generateToken = function (institution, program) {
+UserSchema.methods.generateToken = function () {
   if (!process.env.JWT_SECRET) {
     throw new Error("JWT_SECRET must be defined");
   }
@@ -101,10 +94,7 @@ UserSchema.methods.generateToken = function (institution, program) {
       role: this.role,
       email: this.email,
       name: this.fullName,
-      institution: institution,
-      institutionId: this.institution?._id,
-      programCode: this.programLevelCodes,
-      program: program,
+      userName: this.userName
     },
     process.env.JWT_SECRET,
     {

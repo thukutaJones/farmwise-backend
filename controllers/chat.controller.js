@@ -1,16 +1,15 @@
 const Chat = require("../models/chat.model");
-const getYamwaResponse = require("../services/chatbotLogic.service");
-const {
-  scheduleAssistantFeatureHandler,
-} = require("../services/chatFeatures.service");
+const getFarmwiseResponse = require("../services/chatbotLogic.service");
+const { handleEscalteQuery } = require("../services/chatFeatures.service");
 
 exports.chatBot = async (req, res) => {
   const { message, userId } = req.body;
 
-  if (!message)
+  if (!message) {
     return res
       .status(400)
-      .json({ status: "failed", error: "Message is required." });
+      .json({ status: "failed", error: "Muyenera kulemba uthenga." });
+  }
 
   try {
     // Save user message
@@ -20,32 +19,25 @@ exports.chatBot = async (req, res) => {
       sender: "user",
     });
 
-    const response = await getYamwaResponse(message);
-    let botReply = "";
-            console.log("Filter", response?.db_filter)
+    // 🔑 Fetch last 10 messages for context
+    const history = await Chat.find({ user: userId })
+      .sort({ createdAt: 1 })
+      .limit(10)
+      .lean();
 
+    // Get bot response with history
+    const response = await getFarmwiseResponse(message, history);
 
-    if (response?.type === "chat") {
-      botReply = response?.message;
-    } else if (response?.type === "feature") {
-      if (response?.feature === "schedule_assistant") {
-        const scheduleAssistantResponse = await scheduleAssistantFeatureHandler(
-          response,
-          userId
-        );
-        botReply = scheduleAssistantResponse?.message;
-      }
-    } else {
-      botReply = "Oops, I can’t help with that one 😅.";
-    }
-
-    console.log(`Bot Reply:`, response);
+    const botReply =
+      response?.type === "chat"
+        ? response?.message
+        : "Zikuwoneka kuti sindingakuthandizeni ndi zimenezo 😅.";
 
     // Save bot reply
     const newResponse = await Chat.create({
+      user: userId,
       message: botReply,
       sender: "bot",
-      user: userId,
     });
 
     res.status(200).json(newResponse);
@@ -53,7 +45,9 @@ exports.chatBot = async (req, res) => {
     console.log(error);
     res
       .status(500)
-      .json({ error: "Failed to get a response from the chatbot." });
+      .json({
+        error: "Sindikwanitsa kupeza yankho kuchokera ku Farmwise Bot.",
+      });
   }
 };
 
@@ -66,8 +60,8 @@ exports.getUserConversation = async (req, res) => {
     res.status(200).json({ status: "succcess", conversation });
   } catch (error) {
     console.log("API Error:", error);
-    res
-      .status(500)
-      .json({ error: "Failed to get a response from the chatbot." });
+    res.status(500).json({
+      error: "Sindikwanitsa kupeza zokambirana za wogwiritsa ntchito.",
+    });
   }
 };

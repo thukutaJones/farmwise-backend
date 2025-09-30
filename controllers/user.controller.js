@@ -1,18 +1,18 @@
 const User = require("../models/user.model");
-const Institution = require("../models/institution.model");
-const Program = require("../models/program.model");
 const { generatePassword } = require("../utils/generatePassword");
 const {
   sendWelcomeEmail,
   sendRoleChangeEmail,
 } = require("../services/email.service");
 
+// ========================= GET USER =========================
 exports.getUserData = async (req, res) => {
   try {
     const { id } = req.params;
-    const user = await User.findById(id)
-      .populate("program")
-      .populate("institution");
+    const user = await User.findById(id);
+    if (!user) {
+      return res.status(404).json({ status: "failed", error: "User not found" });
+    }
     res.status(200).json({ status: "success", user });
   } catch (error) {
     res.status(500).json({
@@ -22,9 +22,10 @@ exports.getUserData = async (req, res) => {
   }
 };
 
+// ========================= GET ALL USERS =========================
 exports.getAllUsers = async (req, res) => {
   try {
-    const users = await User.find().populate("program institution");
+    const users = await User.find();
     res.status(200).json({ status: "success", users });
   } catch (error) {
     console.log(error);
@@ -35,59 +36,59 @@ exports.getAllUsers = async (req, res) => {
   }
 };
 
+// ========================= ADD USER =========================
 exports.addUser = async (req, res) => {
-  console.log(req.body);
   try {
-    const {
-      fullName,
-      email,
-      role,
-      programLevel,
-      programLevelCodes,
-      institution,
-      program,
-    } = req.body;
-    if (
-      !fullName ||
-      !email ||
-      !programLevel ||
-      !programLevelCodes ||
-      !institution ||
-      !program
-    ) {
-      return res.status(400).json({ error: "Please fill in all fields" });
-    }
-    const institutionExists = await Institution.findById(institution);
-    if (!institutionExists) {
-      return res
-        .status(404)
-        .json({ status: "failed", error: "Institution not found" });
+    const { userName, fullName, email, role, sex, phoneNumber, district, bio } =
+      req.body;
+
+    if (!userName || !fullName || !email || !role) {
+      return res.status(400).json({ error: "Please fill in all required fields" });
     }
 
-    const programExists = await Program.findById(program);
-    if (!programExists) {
-      return res
-        .status(404)
-        .json({ status: "failed", error: "program not found" });
+    if (!["farmer", "instructor", "admin"].includes(role)) {
+      return res.status(400).json({
+        status: "failed",
+        error: "Invalid role provided",
+      });
     }
+
+    const existingUserName = await User.findOne({ userName });
+    if (existingUserName) {
+      return res.status(400).json({
+        status: "failed",
+        error: "Username already exists",
+      });
+    }
+
+    const existingEmail = await User.findOne({ email });
+    if (existingEmail) {
+      return res.status(400).json({
+        status: "failed",
+        error: "Email already exists",
+      });
+    }
+
     const password = generatePassword();
 
     await User.create({
+      userName,
       fullName,
       email,
       role,
+      sex,
+      phoneNumber,
+      district,
+      bio,
       password,
-      programLevel,
-      programLevelCodes,
-      institution,
-      program,
     });
 
     await sendWelcomeEmail(email, fullName, role, password);
 
-    res
-      .status(201)
-      .json({ status: "success", message: `${role} added successfully!!` });
+    res.status(201).json({
+      status: "success",
+      message: `${role} added successfully!!`,
+    });
   } catch (error) {
     console.log(error);
     res.status(500).json({
@@ -97,27 +98,24 @@ exports.addUser = async (req, res) => {
   }
 };
 
-// Soft deleting
+// ========================= CHANGE STATUS =========================
 exports.changeStatus = async (req, res) => {
   try {
     const { id, status } = req.body;
 
-    console.log(req.body);
-
     const updatedUser = await User.findByIdAndUpdate(
       id,
       { status },
-      { $new: true }
+      { new: true }
     );
     if (!updatedUser) {
-      return res
-        .status(404)
-        .json({ status: "failed", message: "User not found" });
+      return res.status(404).json({ status: "failed", message: "User not found" });
     }
 
     res.status(200).json({
       status: "success",
-      message: "User status changed succussfully",
+      message: "User status changed successfully",
+      user: updatedUser,
     });
   } catch (error) {
     console.log(error);
@@ -128,12 +126,12 @@ exports.changeStatus = async (req, res) => {
   }
 };
 
+// ========================= UPDATE USER =========================
 exports.updateUser = async (req, res) => {
   try {
     const { id } = req.params;
     const updateFields = req.body;
 
-    // Fetch current user to compare roles later
     const existingUser = await User.findById(id);
     if (!existingUser) {
       return res.status(404).json({
@@ -145,15 +143,14 @@ exports.updateUser = async (req, res) => {
     const previousRole = existingUser.role;
     const updatedUser = await User.findByIdAndUpdate(id, updateFields, {
       new: true,
-    }).populate("program institution");
+    });
 
-    // If role changed, send notification email
+    // Role change email notification
     if (updateFields.role && updateFields.role !== previousRole) {
       const changeType = isUpgrade(previousRole, updateFields.role)
         ? "upgrade"
         : "downgrade";
 
-      // Send email (no password here—just notify about the change)
       await sendRoleChangeEmail({
         to: updatedUser.email,
         name: updatedUser.fullName,
@@ -177,8 +174,8 @@ exports.updateUser = async (req, res) => {
   }
 };
 
-// Simple hierarchy for determining upgrade/downgrade
-const ROLE_ORDER = ["student", "classrep", "admin"];
+// ========================= ROLE HIERARCHY =========================
+const ROLE_ORDER = ["farmer", "instructor", "admin"];
 function isUpgrade(oldRole, newRole) {
   return ROLE_ORDER.indexOf(newRole) > ROLE_ORDER.indexOf(oldRole);
 }

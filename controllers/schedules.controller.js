@@ -1,6 +1,7 @@
 const { default: mongoose } = require("mongoose");
 const Schedule = require("../models/schedule.model");
 const Classes = require("../models/classes.model");
+const { notifyClassUpdate } = require("../utils/notifyClassUpdate.util");
 const {
   extractSchedulesMzuni,
   extractSchedulesMust,
@@ -91,6 +92,14 @@ exports.getProgramSchedule = async (req, res) => {
       });
     }
 
+    const institutionDetails = await Institution.findById(institutionId);
+    if (institutionDetails?.status === "closed") {
+      return res.status(200).json({
+        status: "closed",
+        message: "Your institutin is currently closed",
+      });
+    }
+
     // Fetch schedules without sorting
     let schedules = await Schedule.find({
       institution: institutionId,
@@ -109,7 +118,6 @@ exports.getProgramSchedule = async (req, res) => {
     };
 
     schedules.sort((a, b) => parseStartTime(a.time) - parseStartTime(b.time));
-
 
     res.status(200).json({
       status: "success",
@@ -133,6 +141,14 @@ exports.getProgramSchedules = async (req, res) => {
       return res.status(400).json({
         status: "failed",
         error: "programCode, day and institutionId are required",
+      });
+    }
+
+    const institutionDetails = await Institution.findById(institutionId);
+    if (institutionDetails?.status === "closed") {
+      return res.status(200).json({
+        status: "closed",
+        message: "Your institutin is currently closed",
       });
     }
 
@@ -229,7 +245,6 @@ exports.addSchedule = async (req, res) => {
   }
 };
 
-// DELETE schedule
 exports.deleteSchedule = async (req, res) => {
   try {
     const { id } = req.params;
@@ -259,20 +274,25 @@ exports.updateClass = async (req, res) => {
   try {
     const { id } = req.params;
     const updates = req.body;
-
-    // allowed keys
     const allowedFields = ["status", "lecture"];
     const updateKeys = Object.keys(updates);
 
-    // check for invalid keys
     const invalidKeys = updateKeys.filter((k) => !allowedFields.includes(k));
     if (invalidKeys.length > 0) {
       return res.status(400).json({
         status: "failed",
-        message: `Only the following fields can be updated: ${allowedFields.join(
+        message: `Only these fields can be updated: ${allowedFields.join(
           ", "
         )}`,
       });
+    }
+
+    // find current doc to compare
+    const existing = await Classes.findById(id);
+    if (!existing) {
+      return res
+        .status(404)
+        .json({ status: "failed", message: "Class not found" });
     }
 
     const updatedClass = await Classes.findByIdAndUpdate(
@@ -281,24 +301,22 @@ exports.updateClass = async (req, res) => {
       { new: true, runValidators: true }
     ).populate("schedule");
 
-    if (!updatedClass) {
-      return res.status(404).json({
-        status: "failed",
-        message: "Class not found",
-      });
+    // figure out what actually changed
+    const changedFields = {};
+    allowedFields.forEach((f) => {
+      if (updates[f] && updates[f] !== existing[f]) changedFields[f] = true;
+    });
+
+    // trigger notifications only if something really changed
+    if (Object.keys(changedFields).length > 0) {
+      await notifyClassUpdate(updatedClass, changedFields);
     }
 
-    res.status(200).json({
-      status: "success",
-    });
+    res.status(200).json({ status: "success" });
   } catch (error) {
-    res.status(500).json({
-      status: "failed",
-      error: error.message,
-    });
+    res.status(500).json({ status: "failed", error: error.message });
   }
 };
-
 
 exports.getProgramClasses = async (req, res) => {
   try {
@@ -337,7 +355,8 @@ exports.getProgramClasses = async (req, res) => {
     };
 
     filtered.sort(
-      (a, b) => parseStartTime(a.schedule.time) - parseStartTime(b.schedule.time)
+      (a, b) =>
+        parseStartTime(a.schedule.time) - parseStartTime(b.schedule.time)
     );
 
     // Shape response

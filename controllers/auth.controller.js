@@ -1,144 +1,137 @@
 const User = require("../models/user.model");
-const Institution = require("../models/institution.model");
 const { sendOtpEmail } = require("../services/email.service");
 const crypto = require("crypto");
-const Program = require("../models/program.model");
 const Otp = require("../models/otp.model");
 
-// register for user roles only
+// ========================= SIGN UP =========================
 exports.signUp = async (req, res) => {
   const {
+    userName,
     fullName,
     email,
-    role,
     password,
-    programLevel,
-    programLevelCodes,
-    institution,
-    program,
+    role,
+    sex,
+    phoneNumber,
+    district,
+    bio,
   } = req.body;
-  if (
-    !fullName ||
-    !email ||
-    !password ||
-    !programLevel ||
-    !programLevelCodes?.length ||
-    !institution ||
-    !program
-  ) {
+
+  if (!userName || !fullName || !password) {
     return res
       .status(400)
-      .json({ error: "Please fill in all required fields" });
+      .json({ error: "Username, full name and password are required" });
   }
-  if (role !== "student") {
+
+  // restrict role to farmer only (no admin or instructor self-registration)
+  if (!["farmer"].includes(role)) {
     return res.status(400).json({
       status: "failed",
-      error: "Only students are allowed through this route",
+      error: "Only farmers and instructors can register directly",
     });
   }
+
   try {
-    const existingEmail = await User.findOne({ email: email });
-
-    if (existingEmail) {
-      return res.status(400).json({
-        status: "failed",
-        error: "User with that email already exists",
-      });
+    const existingUserName = await User.findOne({ userName });
+    if (existingUserName) {
+      return res
+        .status(400)
+        .json({ status: "failed", error: "Username already exists" });
     }
 
-    const institutionExists = await Institution.findById(institution);
-    console.log(institutionExists);
-    if (!institutionExists) {
-      return res
-        .status(404)
-        .json({ status: "failed", error: "Institution not found" });
-    }
-
-    const programExists = await Program.findById(program);
-    if (!programExists) {
-      return res
-        .status(404)
-        .json({ status: "failed", error: "program not found" });
+    if (email) {
+      const existingEmail = await User.findOne({ email });
+      if (existingEmail) {
+        return res
+          .status(400)
+          .json({ status: "failed", error: "Email already exists" });
+      }
     }
 
     const user = await User.create({
+      userName,
       fullName,
       email,
-      role,
       password,
-      programLevel,
-      programLevelCodes,
-      institution,
-      program,
+      role,
+      sex,
+      phoneNumber,
+      district,
+      bio,
     });
 
-    const newUser = await User.findById(user?._id)
-      .populate("program")
-      .populate("institution");
+    const token = user.generateToken();
 
-    const token = user.generateToken(
-      institutionExists.code,
-      newUser?.program?.name
-    );
-    return res
-      .status(201)
-      .json({ message: "User created successfully", token, user: newUser });
+    const userObj = user.toObject();
+    delete userObj.password;
+
+    return res.status(201).json({
+      message: "User registered successfully",
+      token,
+      user: userObj,
+    });
   } catch (error) {
-    console.log(error);
+    console.error(error);
     return res.status(500).json({ status: "failed", error: error.message });
   }
 };
 
-// sign-in for all users
+// ========================= SIGN IN =========================
 exports.signIn = async (req, res) => {
-  const { email, password } = req.body;
-  if (!email || !password) {
-    return res.status(400).json({ error: "Please fill in all fields" });
-  }
-  try {
-    const user = await User.findOne({ email })
-      .select("+password")
-      .populate("program")
-      .populate("institution");
-    console.log(user);
+  const { userName, password } = req.body;
 
+  if (!userName || !password) {
+    return res
+      .status(400)
+      .json({ error: "Dzina lolowera ndi mawu achinsinsi akufunika" });
+  }
+
+  try {
+    const user = await User.findOne({ userName }).select("+password");
     if (!user) {
-      return res.status(401).json({ error: "Invalid credentials" });
+      return res
+        .status(401)
+        .json({ error: "Mawu achinsinsi kapena dzina lolowera si olondola" });
     }
 
-    if (user?.status !== "active") {
+    if (user.status !== "active") {
       return res.status(401).json({
         status: "failed",
-        error:
-          "Please contact your admin for assistance. Your account is deactivated",
+        error: "Account inactive or terminated. Please contact admin.",
       });
     }
 
-    if (!user || !(await user.matchPassword(password))) {
-      return res.status(401).json({ error: "Invalid credentials" });
+    const isMatch = await user.matchPassword(password);
+    if (!isMatch) {
+      return res
+        .status(401)
+        .json({ error: "Mawu achinsinsi kapena dzina lolowera si olondola" });
     }
 
-    const institutionData = await Institution.findById(user?.institution);
+    const token = user.generateToken();
 
-    const token = user.generateToken(institutionData.code, user?.program?.name);
-
-    return res
-      .status(200)
-      .json({ message: "User logged in successfully", token, user });
+    return res.status(200).json({
+      message: "Logged in successfully",
+      token,
+      user,
+    });
   } catch (error) {
     return res.status(500).json({ error: error.message });
   }
 };
 
-// Request password reset
+// ========================= FORGOT PASSWORD =========================
 exports.forgotPassword = async (req, res) => {
   const { email } = req.body;
-  if (!email) return res.status(400).json({ error: "Email is required" });
+  if (!email) return res.status(400).json({ error: "Imelo ikufunika" });
 
   try {
     const user = await User.findOne({ email });
     if (!user)
-      return res.status(404).json({ error: "No user with that email" });
+      return res.status(404).json({
+        error:
+          "Sitapeza wogwiritsa ntchito amene amagwiritsa ntchito imelo imeneyi",
+      });
 
     const otp = ("" + Math.floor(100000 + Math.random() * 900000)).padStart(
       6,
@@ -153,35 +146,40 @@ exports.forgotPassword = async (req, res) => {
     );
 
     await sendOtpEmail(user.email, otp);
-    res.status(200).json({ message: "OTP sent to your email" });
+    res.status(200).json({ message: "Tatumiza nambala ya OTP ku imelo yanu" });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 };
 
+// ========================= VERIFY OTP =========================
 exports.verifyOtp = async (req, res) => {
   const { email, otp } = req.body;
   if (!email || !otp)
-    return res.status(400).json({ error: "Email and OTP are required" });
+    return res.status(400).json({ error: "Imelo and OTP zikufunika" });
 
   try {
     const record = await Otp.findOne({ email });
     if (!record)
-      return res.status(400).json({ error: "OTP not found or expired" });
+      return res
+        .status(400)
+        .json({ error: "OTP yanu ylakwika kapena yatha ntchito" });
 
     const hashedOtp = crypto.createHash("sha256").update(otp).digest("hex");
-    if (record.otp !== hashedOtp || record.expireAt < Date.now())
-      return res.status(400).json({ error: "Invalid or expired OTP" });
+    if (record.otp !== hashedOtp || record.expireAt < Date.now()) {
+      return res
+        .status(400)
+        .json({ error: "OTP yanu ylakwika kapena yatha ntchito" });
+    }
 
-    // create a short-lived reset token (e.g., 15 min)
+    // create reset token (15 min expiry)
     const resetToken = crypto.randomBytes(32).toString("hex");
     const hashedToken = crypto
       .createHash("sha256")
       .update(resetToken)
       .digest("hex");
 
-    // save on user document
-    const user = await User.findOneAndUpdate(
+    await User.findOneAndUpdate(
       { email },
       {
         resetPasswordToken: hashedToken,
@@ -190,23 +188,25 @@ exports.verifyOtp = async (req, res) => {
       { new: true }
     );
 
-    // remove OTP after use
     await Otp.deleteOne({ email });
 
-    res.status(200).json({ message: "OTP verified", token: resetToken });
+    res
+      .status(200)
+      .json({ message: "OTP yatsimikiziridwa", token: resetToken });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 };
 
-// Reset password
+// ========================= RESET PASSWORD =========================
 exports.resetPassword = async (req, res) => {
   const { token } = req.params;
   const { password } = req.body;
-  if (!token || !password)
+  if (!token || !password) {
     return res
       .status(400)
-      .json({ error: "Token and new password are required" });
+      .json({ error: "Lowetsani token ndi mawu achinsinsi atsopano." });
+  }
 
   try {
     const hashedToken = crypto.createHash("sha256").update(token).digest("hex");
@@ -215,7 +215,9 @@ exports.resetPassword = async (req, res) => {
       resetPasswordExpire: { $gt: Date.now() },
     });
     if (!user)
-      return res.status(400).json({ error: "Invalid or expired token" });
+      return res
+        .status(400)
+        .json({ error: "OTP yanu yolakwika kapena yatha ntchito" });
 
     user.password = password;
     user.resetPasswordToken = undefined;
@@ -230,24 +232,25 @@ exports.resetPassword = async (req, res) => {
   }
 };
 
-// Log out user (push token removal)
+// ========================= LOGOUT =========================
 exports.logout = async (req, res) => {
   try {
     const { userId, pushNotificationToken } = req.body;
     if (!userId || !pushNotificationToken) {
       return res
         .status(400)
-        .json({ status: "failed", error: "User ID and token are required" });
+        .json({
+          status: "failed",
+          error: "Lowetsani ID ya wogwiritsa ntchito ndi token.",
+        });
     }
 
     const user = await User.findById(userId);
-    if (!user) {
+    if (!user)
       return res
         .status(404)
         .json({ status: "failed", error: "User not found" });
-    }
 
-    // Remove the token
     await User.updateOne(
       { _id: userId },
       { $pull: { pushNotificationTokens: { token: pushNotificationToken } } }

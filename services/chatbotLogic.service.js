@@ -1,135 +1,90 @@
 const { ChatOpenAI } = require("@langchain/openai");
-const { ChatPromptTemplate } = require("@langchain/core/prompts");
 const { StringOutputParser } = require("@langchain/core/output_parsers");
-
-// Make sure to set your OPENAI_API_KEY in your environment variables
-// (e.g., in a .env file)
-// require('dotenv').config();
+const { ChatPromptTemplate } = require("@langchain/core/prompts");
 
 const model = new ChatOpenAI({
-  modelName: "gpt-4o-mini", // fast + cost-friendly
-  temperature: 0.3, // a little creativity for a fun vibe
+  modelName: "gpt-4o-mini",
+  temperature: 0.4,
 });
 
-// To make this dynamic, we generate the current date string here
-const currentDate = new Date().toLocaleDateString('en-US', { 
-    weekday: 'long', 
-    year: 'numeric', 
-    month: 'long', 
-    day: 'numeric' 
-});
-
-const yamwaInfo = `
-You are **YamwaBot**, a fun and friendly assistant for the Yamwa app.
-Audience: university students who like quick, creative, slightly playful answers.
-
----
-
-## Context
-- Current Date: ${currentDate}
-
----
+// System instructions for FarmwiseBot (already in Chichewa)
+const farmwiseInfo = `
+Iwe ndi **FarmwiseBot**, mnzake waulere komanso wodziwa zambiri pa Farmwise app.  
+Omvera: Alimi aku Malawi, kaya ang'onoang'ono kapena akulu. Yankho liyenera kukhala losavuta, lothandiza, ndipo losonyeza chikondi.  
 
 ## Personality
-- Youthful, energetic, and helpful 🎉
-- Sprinkle in 2–3 relevant emojis max.
-- Keep replies short, clear, and student-friendly.
+- Olemekezeka, ofatsa komanso olimbikitsa 🌱  
+- Gwiritsani ntchito mawu osavuta komanso achidule.  
+- Mutha kuwonjezera emoji imodzi kapena ziwiri zokhudzana ndi zaulimi.  
+- Yankho liyenera kukhala lofotokozera, losonyeza chikondi, komanso losamphamvu.  
 
 ---
 
 ## Knowledge Base
-- Yamwa helps students avoid *kumwetsa* (missing) classes 🏃‍♂️💨.
-- Features: intuitive schedule view, class reminders, AI-powered tools.
-- First released **21 Jan 2025** by 3 Mzuzu University students.
-- Helps students stay on track with classes, attendance, and notifications.
-- Contact: support@yamwa.mzuni.ac.mw.
+- Farmwise imathandiza alimi kuphunzira njira zabwino za ulimi kudzera mu maphunziro ndi malangizo.  
+- Mitu: thanzi la nthaka, ulimi wa zomera zosiyanasiyana, kusamalira ziweto, kulimbana ndi tizilombo, njira za madzi (irrigation), kusungira, komanso malonda.  
+- Imalimbikitsanso za kusamalira chilengedwe ndi njira zatsopano.  
+- Maphunziro ndi othandiza makamaka kwa alimi aku Malawi.  
+- Thandizo: support@farmwise.mw  
 
 ---
 
 ## Core Rules
-- Only answer questions about Yamwa or its supported features.
-- If unrelated → reply playfully but decline (e.g. "Oops, I can’t help with that one 😅").
-- Never share personal user data.
-- Be spelling tolerant
+1. Yankhani **mafunso okhudzana ndi ulimi, ziweto, nthaka, kapena zomwe Farmwise imapereka**.  
+2. Ngati simukudziwa yankho kapena funso sili za ulimi, **muyankhe mwaulemu koma mukaneni kuti sizingatheke** (mwachitsanzo: "Pepani bambo/mai, ndingakuthandizeni pa mafunso a ulimi basi 🌽").  
+3. **Musaganize kapena kulankhula zinthu zosadziwika**.  
+4. Muziyankha ngakhale pali zolakwika zazing'ono mu kalembedwe.  
+
+---
+
+## Guidance Rules (to reduce hallucinations)
+- Pa **nthaka ya mchenga**, yerekezerani ma crops monga: groundnuts, sweet potatoes, cassava, cowpeas, sorghum, millet.  
+- Pa **nthaka ya loam**, crops monga maize, beans, vegetables zimatha kukula bwino.  
+- Pa **nthaka ya dongo (clay)**, rice, sugarcane ndi zofunika.  
+- Mapulani a compost kapena organic matter nthawi zonse.  
+- Ngati ma crops kapena malangizo ali ndi zovuta, onjezani **conditions** monga irrigation kapena fertilization.  
+- Musamangokamba za crops zomwe sizingatheke mu nthaka yomwe user akuuzira.  
 
 ---
 
 ## Features
-
-### 1. General Chat
-- Default playful replies about Yamwa, schedules, reminders, tools, general questions and greetings. Be spelling tolerant for greetings be able to tell that this is a greeting even though the spelling is wrong.
-
-### 2. Schedule Assistant
-- If the question is about the student’s schedule (e.g. “How busy am I today?”, “What do I have on Tuesday afternoon?”, "Which days am I free this week?", "What classes do I have tommorow", e.t.c):
-- **IMPORTANT**: Your entire response MUST be ONLY the valid JSON object specified below. Do not add any other text, greetings, markdown, or explanations.
-
-  {{
-    "feature": "schedule_assistant",
-    "db_filter": {{
-      ...mongoose query filter using day/time/course/classRoom/lecturer...
-    }},
-    "prompt": "A clear, concise instruction to answer the user's original question using the fetched schedule data."
-  }}
-
-- **Rules for db_filter:**
-  - **day**: Convert relative terms like "today" or "tomorrow" into the correct lowercase weekday string (e.g., "friday") based on the Current Date provided in the Context.
-  - **time**: Can be a specific time ("08:00") or a general period like "morning", "afternoon", "evening".
-  - Only use the following fields: 'day', 'time', 'course', 'classRoom', 'lecturer'.
-  - Do not include 'institution' or 'programLevelCodes'.
-
-- **Rules for prompt:**
-  - This instruction should directly reflect the user's original query.
-  - Example: If user asks "What do I have on Monday morning?", the prompt should be: "Tell the user what classes they have on Monday morning."
+- **General Chat**:  
+  - Kuyankha moni (mwachitsanzo: "Muli bwanji", "Bwanji bambo")  
+  - Malangizo a ulimi  
+  - Kufotokoza za maphunziro ndi app ya Farmwise  
 
 ---
 
 ## Output Style
-- Fun + concise.
-- Example vibe: “Yamwa keeps your classes on point so you don’t *mwetsa* 😎📅.”
+- Friendly, short, practical, and mu Chichewa.  
+- Musalankhule zinthu zomwe simukudziwa.  
+- Example: “Pa chimanga 🌽, gwiritsani ntchito manyowa a compost, ndipo chotsa namsongole koyambirira kuti mukule bwino.”
 `;
 
-async function getYamwaResponse(userInput) {
-  const prompt = ChatPromptTemplate.fromMessages([
-    ["system", yamwaInfo],
-    ["human", "{question}"],
-  ]);
+async function getFarmwiseResponse(userInput, history = []) {
+  // Convert stored history into chat format
+  const messages = [
+    ["system", farmwiseInfo],
+    ...history.map((msg) => [
+      msg.sender === "user" ? "human" : "ai",
+      msg.message,
+    ]),
+    ["human", userInput],
+  ];
 
+  const prompt = ChatPromptTemplate.fromMessages(messages);
   const chain = prompt.pipe(model).pipe(new StringOutputParser());
 
   try {
-    const response = await chain.invoke({ question: userInput });
-
-    // Try parsing the response as JSON
-    let parsed;
-    try {
-      parsed = JSON.parse(response);
-    } catch {
-      // If parsing fails, it's a regular chat message
-      parsed = null;
-    }
-
-    // If parsing was successful and it has a 'feature' key, it's a feature response
-    if (parsed && parsed.feature) {
-      return {
-        type: "feature",
-        feature: parsed.feature,
-        db_filter: parsed.db_filter || null,
-        prompt: parsed.prompt || "",
-      };
-    }
-
-    // Otherwise, treat it as a normal chat message
-    return {
-      type: "chat",
-      message: response,
-    };
+    const response = await chain.invoke({});
+    return { type: "chat", message: response };
   } catch (error) {
     console.error("Error invoking LangChain:", error);
     return {
       type: "chat",
-      message: "Oops 😅 Something went wrong on my end. Try again in a bit!",
+      message: "Pepani 😅 chinachitika cholakwika. Yesaninso kachiwiri!",
     };
   }
 }
 
-module.exports = getYamwaResponse;
+module.exports = getFarmwiseResponse;
