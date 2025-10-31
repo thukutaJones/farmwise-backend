@@ -10,21 +10,27 @@ const replySchema = new Schema(
     },
     message: {
       type: String,
-      required: true,
       trim: true,
       minlength: 1,
     },
+    image: {
+      type: String,
+      default: null,
+    },
+    likes: [
+      {
+        type: Schema.Types.ObjectId,
+        ref: "User",
+      },
+    ],
   },
-  {
-    timestamps: true,
-  }
+  { timestamps: true }
 );
 
 const discussionSchema = new Schema(
   {
     message: {
       type: String,
-      required: true,
       trim: true,
       minlength: 3,
     },
@@ -37,11 +43,25 @@ const discussionSchema = new Schema(
       type: [replySchema],
       default: [],
     },
+    image: {
+      type: String,
+      default: null,
+    },
+    likes: [
+      {
+        type: Schema.Types.ObjectId,
+        ref: "User",
+      },
+    ],
+    shareCount: {
+      type: Number,
+      default: 0,
+    },
   },
   { timestamps: true }
 );
 
-discussionSchema.index({ course: 1, createdAt: -1 });
+// Indexes for sorting/filtering
 discussionSchema.index({ author: 1, createdAt: -1 });
 
-export const Discussion = model("Discussion", discussionSchema);
+module.exports = model("Discussion", discussionSchema);

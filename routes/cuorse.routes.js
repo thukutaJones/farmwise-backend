@@ -8,9 +8,10 @@ const {
   updateCourse,
   deleteCourse,
   getCourseBySlug,
+  getAllCourseContents,
 } = require("../controllers/course.controller");
 const { authorize } = require("../middleware/authMiddleware");
-const upload = require("../middleware/uploadThumbnail.middleware");
+const upload = require("../middleware/uploadImage.middleware");
 
 // ========================= COURSE ROUTES =========================
 
@@ -36,9 +37,17 @@ router.get(
 );
 
 // Update a course by ID
-router.put("/:id", authorize(["admin"]), updateCourse);
+router.put(
+  "/:id",
+  authorize(["admin"]),
+  upload.single("thumbnail"),
+  updateCourse
+);
 
 // Delete a course by ID
 router.delete("/:id", authorize(["admin"]), deleteCourse);
+
+// Get all courses contents
+router.get("/:id/all-content", authorize(["admin"]), getAllCourseContents);
 
 module.exports = router;

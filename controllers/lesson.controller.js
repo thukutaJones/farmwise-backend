@@ -4,12 +4,10 @@ const Course = require("../models/course.model");
 // ========================= CREATE LESSON =========================
 exports.createLesson = async (req, res) => {
   try {
-    const { title, course, notes, order, quiz } = req.body;
+    const { title, course, notes, quiz } = req.body;
 
-    if (!title || !course || order === undefined) {
-      return res
-        .status(400)
-        .json({ error: "Title, course, and order are required" });
+    if (!title || !course) {
+      return res.status(400).json({ error: "Title and course are required" });
     }
 
     if (!req.file) {
@@ -23,6 +21,9 @@ exports.createLesson = async (req, res) => {
     if (!courseDoc) {
       return res.status(404).json({ error: "Course not found" });
     }
+
+    // Compute order automatically
+    const order = courseDoc.lessons.length + 1;
 
     // Create lesson
     const lesson = await Lesson.create({
@@ -45,6 +46,7 @@ exports.createLesson = async (req, res) => {
     return res.status(201).json({
       status: "success",
       message: "Lesson created successfully",
+      lesson: populatedLesson,
     });
   } catch (error) {
     console.error(error);
@@ -120,19 +122,35 @@ exports.deleteLesson = async (req, res) => {
       return res.status(404).json({ error: "Lesson not found" });
     }
 
-    // Remove lesson from course.lessons
-    await Course.findByIdAndUpdate(lesson.course, {
-      $pull: { lessons: lesson._id },
-    });
+    // Find the course
+    const courseDoc = await Course.findById(lesson.course);
+    if (!courseDoc) {
+      return res.status(404).json({ error: "Parent course not found" });
+    }
 
-    // Delete lesson
+    // Remove lesson ID from course.lessons array
+    courseDoc.lessons.pull(lesson._id);
+    await courseDoc.save();
+
+    // Delete the lesson
     await lesson.deleteOne();
+
+    // Reorder remaining lessons to maintain sequence
+    const remainingLessons = await Lesson.find({ course: courseDoc._id }).sort(
+      "order"
+    ); // Get them in the current order
+
+    for (let i = 0; i < remainingLessons.length; i++) {
+      remainingLessons[i].order = i + 1;
+      await remainingLessons[i].save();
+    }
 
     res.status(200).json({
       status: "success",
-      message: "Lesson deleted successfully",
+      message: "Lesson deleted and order updated successfully",
     });
   } catch (error) {
+    console.error(error);
     res.status(500).json({ status: "failed", error: error.message });
   }
 };

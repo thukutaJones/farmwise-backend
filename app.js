@@ -59,7 +59,7 @@ const limiter = ratelimit({
   windowMs: 60 * 60 * 1000,
   message: "Server is busy please try again later!!!!",
 });
-app.use("/api", limiter);
+// app.use("/api", limiter);
 
 // ROUTES
 const defaultRoutes = require("./routes/default.routes");
@@ -69,6 +69,9 @@ const notificationRoutes = require("./routes/notification.route");
 const courseRoutes = require("./routes/cuorse.routes");
 const lessonRoutes = require("./routes/lesson.route");
 const chatRoutes = require("./routes/chat.routes");
+const discussionRoutes = require("./routes/discussions.route");
+const userRoutes = require("./routes/user.routes");
+const analyticsRoutes = require("./routes/analytics.route");
 
 app.use("/", defaultRoutes);
 app.use("/api/v1/auth", authRoutes);
@@ -77,6 +80,8 @@ app.use("/api/v1/notification", notificationRoutes);
 app.use("/api/v1/course", courseRoutes);
 app.use("/api/v1/lesson", lessonRoutes);
 app.use("/api/v1/chat", chatRoutes);
-
+app.use("/api/v1/discussion", discussionRoutes);
+app.use("/api/v1/user", userRoutes);
+app.use("/api/v1/analytics", analyticsRoutes);
 
 module.exports = app;

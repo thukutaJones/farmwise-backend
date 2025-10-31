@@ -121,7 +121,7 @@
  * /users/{id}:
  *   put:
  *     summary: Update user data
- *     description: Update a user's data by their ID. Accessible by classRep, student, and admin.
+ *     description: Update a user's data by their ID. Accessible by instructor, farmer, and admin.
  *     tags: [Users]
  *     security:
  *       - bearerAuth: []
@@ -173,7 +173,7 @@
  *           type: string
  *         role:
  *           type: string
- *           enum: [admin, student, classRep]
+ *           enum: [admin, farmer, instructor]
  *         institution:
  *           $ref: '#/components/schemas/Institution'
  *         program:
@@ -266,10 +266,14 @@ const { authorize } = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
-router.get("/:id", authorize(["classRep", "student", "admin"]), getUserData);
+router.get("/:id", authorize(["instructor", "farmer", "admin"]), getUserData);
 router.get("/", authorize(["admin"]), getAllUsers);
-router.post("/", authorize(["admin"]), addUser);
+router.post(
+  "/",
+  // authorize(["admin"]),
+  addUser
+);
 router.post("/status", authorize(["admin"]), changeStatus);
-router.put("/:id", authorize(["classRep", "student", "admin"]), updateUser);
+router.put("/:id", authorize(["instructor", "farmer", "admin"]), updateUser);
 
 module.exports = router;

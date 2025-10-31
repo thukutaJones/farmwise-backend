@@ -3,6 +3,21 @@ const { sendOtpEmail } = require("../services/email.service");
 const crypto = require("crypto");
 const Otp = require("../models/otp.model");
 
+// ========================= VALIDATE TOKEN =========================
+exports.validateToken = (req, res) => {
+  const user = req.user;
+
+  res.status(200).json({
+    status: "success",
+    user: {
+      id: user._id,
+      name: user.fullName,
+      email: user.email,
+      role: user.role,
+    },
+  });
+};
+
 // ========================= SIGN UP =========================
 exports.signUp = async (req, res) => {
   const {
@@ -24,12 +39,12 @@ exports.signUp = async (req, res) => {
   }
 
   // restrict role to farmer only (no admin or instructor self-registration)
-  if (!["farmer"].includes(role)) {
-    return res.status(400).json({
-      status: "failed",
-      error: "Only farmers and instructors can register directly",
-    });
-  }
+  // if (!["farmer"].includes(role)) {
+  //   return res.status(400).json({
+  //     status: "failed",
+  //     error: "Only farmers and instructors can register directly",
+  //   });
+  // }
 
   try {
     const existingUserName = await User.findOne({ userName });
@@ -237,12 +252,10 @@ exports.logout = async (req, res) => {
   try {
     const { userId, pushNotificationToken } = req.body;
     if (!userId || !pushNotificationToken) {
-      return res
-        .status(400)
-        .json({
-          status: "failed",
-          error: "Lowetsani ID ya wogwiritsa ntchito ndi token.",
-        });
+      return res.status(400).json({
+        status: "failed",
+        error: "Lowetsani ID ya wogwiritsa ntchito ndi token.",
+      });
     }
 
     const user = await User.findById(userId);

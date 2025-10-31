@@ -180,6 +180,7 @@ const {
   resetPassword,
   logout,
   verifyOtp,
+  validateToken
 } = require("../controllers/auth.controller");
 const express = require("express");
 const { authorize } = require("../middleware/authMiddleware");
@@ -191,6 +192,11 @@ router.post("/sign-in", signIn);
 router.post("/forget-password", forgotPassword);
 router.post("/verify-otp", verifyOtp);
 router.post("/reset-password/:token", resetPassword);
-router.post("/sign-out", authorize(["classRep", "student", "admin"]), logout);
+router.post("/sign-out", authorize(["farmer", "admin", "instructor"]), logout);
+router.get(
+  "/validate",
+  authorize(["farmer", "admin", "instructor"]),
+  validateToken
+);
 
 module.exports = router;
